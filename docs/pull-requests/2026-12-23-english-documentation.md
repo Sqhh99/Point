@@ -1,19 +1,26 @@
-# PR: docs: translate repository documentation and work-log requests to English
+# PR: docs: translate repository documentation to English and remove bot role docs
 
-- **Date:** 2026-12-23 / **Branch:** `docs/english-documentation` → `main` / **Base commit:** `4a4eb6d` / **Related Records:** [Work Log](../work-logs/2026-12-23-docs-english.md)
+- **Date:** 2026-12-23 / **Branch:** `docs/english-documentation` → `main` / **Base commit:** `4a4eb6d` / **Related Records:** [Work Log (English Docs)](../work-logs/2026-12-23-docs-english.md), [Work Log (Remove Bot Docs)](../work-logs/2026-12-23-remove-bot-docs.md)
 
 ## Related
-Documentation localization request from the user: convert all repository Markdown documentation—including quoted requests in `docs/work-logs/`—from Chinese to English.
+Documentation updates requested by the user:
+1. Convert all repository Markdown documentation—including quoted requests in `docs/work-logs/`—from Chinese to English.
+2. Remove obsolete multi-bot / Grok bot role documentation and references since the project will no longer be developed with Grok bots.
 
 ## What Changed
-- Translated all 119 Chinese Markdown documentation files across the repository into natural, consistent English:
+- Translated all Chinese Markdown documentation across the repository into natural, consistent English:
   - Root docs: `AGENTS.md` and `README.md` (including image `alt` text).
-  - Agent & process docs: `agents/bots/*.md` (7 files) and `agents/skills/project-records/SKILL.md` (updated the record-keeping language convention to English, with non-English requests translated to English when quoted).
+  - Process docs: `agents/skills/project-records/SKILL.md` (updated the record-keeping language convention to English, with non-English requests translated to English when quoted).
   - Design & code review docs: `docs/design/v0.2/README.md` and `docs/code-reviews/*.md` (2 files).
-  - Historical project records: all 53 PR Records in `docs/pull-requests/` and all 53 Work Logs in `docs/work-logs/` (including all quoted user/bot requests).
-- Preserved all file paths, relative Markdown links, image paths, URLs, commit SHAs, issue/PR numbers, CLI commands, code identifiers, version numbers, and historical verification checkbox states.
-- Intentionally left untouched: versioned database migration test fixtures under `apps/desktop/test/fixtures/v0.*`, already-English fixture READMEs (`apps/desktop/e2e/fixtures/pdf/README.md` and `apps/desktop/test/fixtures/README.md`), and the static visual mockup `docs/design/v0.2/mockup.html` (which matches `docs/design/v0.2/mockup.png`).
-- Added this PR Record and the companion English Work Log (`docs/work-logs/2026-12-23-docs-english.md`).
+  - Historical project records: all 53 PR Records in `docs/pull-requests/` and all 53 Work Logs in `docs/work-logs/` (including all quoted requests).
+- Removed obsolete bot documentation and references:
+  - Deleted the entire `agents/bots/` directory (7 files: `README.md`, `architect.md`, `implementer.md`, `pr-reviewer.md`, `release.md`, `tester.md`, `ui-designer.md`).
+  - Removed `(for Bots)` and the `Roles & Ownership` section from `AGENTS.md`.
+  - Updated `README.md` (`Collaboration Guide` → `Repository Conventions`, and updated the `agents/` directory description).
+  - Replaced bot-specific phrasing in `agents/skills/project-records/SKILL.md` with contributor-neutral wording.
+- Preserved all remaining file paths, relative Markdown links, image paths, URLs, commit SHAs, issue/PR numbers, CLI commands, code identifiers, version numbers, and historical verification checkbox states.
+- Intentionally left untouched: versioned database migration test fixtures under `apps/desktop/test/fixtures/v0.*`, already-English fixture READMEs (`apps/desktop/e2e/fixtures/pdf/README.md` and `apps/desktop/test/fixtures/README.md`), historical mentions of bots in past records under `docs/work-logs/` and `docs/pull-requests/`, and the static visual mockup `docs/design/v0.2/mockup.html` (which matches `docs/design/v0.2/mockup.png`).
+- Added this PR Record and the companion English Work Logs (`docs/work-logs/2026-12-23-docs-english.md`, `docs/work-logs/2026-12-23-remove-bot-docs.md`).
 
 ## Change Type
 - [ ] Bug fix
@@ -32,7 +39,7 @@ No version bump (documentation-only change).
 - [ ] Manually walked through affected flows in the app — N/A, documentation-only change.
 
 Additional verification run locally:
-- Automated audit across all 123 Markdown documentation files (excluding `apps/desktop/test/fixtures/v0.*`): 0 Chinese characters (`U+4E00`–`U+9FFF`), 0 Chinese fullwidth punctuation characters, and 0 broken relative Markdown links.
+- Automated audit across all 117 remaining Markdown documentation files (excluding `apps/desktop/test/fixtures/v0.*`): 0 Chinese characters (`U+4E00`–`U+9FFF`), 0 Chinese fullwidth punctuation characters, 0 broken relative Markdown links, and 0 `bot`/`grok`/`agents/bots` references in active docs (`AGENTS.md`, `README.md`, `agents/skills/project-records/SKILL.md`, `docs/design/v0.2/README.md`).
 - `git diff --check` passed with exit code 0, and `git status` confirmed only `.md` files were modified or added.
 
 ## Checklist

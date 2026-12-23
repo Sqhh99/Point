@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://github.com/Sqhh99/Point/releases">Download</a> ·
   <a href="docs/design/v0.2/README.md">Design Specs</a> ·
-  <a href="AGENTS.md">Collaboration Guide</a>
+  <a href="AGENTS.md">Repository Conventions</a>
 </p>
 
 ## Features
@@ -58,7 +58,7 @@ pnpm --filter @point/desktop package   # Build installer for the current platfor
 packages/core     Pure TypeScript logic for model integration, document parsing, chat, and notes
 apps/desktop      Electron app (main / preload / renderer)
 docs/             Design specs, Work Logs, PR Records, and Code Reviews
-agents/           Responsibilities and constraints for collaborating bots
+agents/           Project skills and record-keeping conventions
 ```
 
 ## Versioning
