@@ -1,29 +1,29 @@
-# 工作日志：为 #27 标题栏与三栏布局补测试
+# Work Log: Add Extra Tests for #27 Title Bar and Three-Column Layout
 
-- **日期：** 2026-10-12
-- **分支：** `test/titlebar-layout-extra`（从 `feat/titlebar-layout` 的 `aba794c` 拉出，#27 未合）
-- **执行者：** 测试员
-- **相关记录：** [PR 记录](../pull-requests/2026-10-12-titlebar-layout-extra-tests.md)、[#27 工作日志](./2026-10-12-titlebar-layout.md)
+- **Date:** 2026-10-12
+- **Branch:** `test/titlebar-layout-extra` (branched from `feat/titlebar-layout` at `aba794c`, #27 unmerged)
+- **Executor:** Tester
+- **Related Records:** [PR Record](../pull-requests/2026-10-12-titlebar-layout-extra-tests.md), [#27 Work Log](./2026-10-12-titlebar-layout.md)
 
-## 1. 请求
-> @测试员 可以在 #27 上补测试了。（功能实现）
+## 1. Request
+> @Tester You can add tests on #27 now. (Feature Implementer)
 
-在 #27 上补 `window:action` 白名单、窗口销毁、平台窗口参数、对话面板宽度、`⌘\\`/`Ctrl+\\` 的测试，只加测试。
+Add tests on #27 for the `window:action` allowlist, window destruction, platform window parameters, chat panel width, and `⌘\\`/`Ctrl+\\`. Add tests only.
 
-## 2. 计划
-1. 读 #27 diff（`window-ipc.ts`、`shared/ipc.ts`、`App.tsx`）。
-2. 新增 `test/main/window-ipc-extra.test.ts`，经 mock 的 `ipcMain.handle` 走真实 handler。
-3. 跑 lint / typecheck / test。
+## 2. Plan
+1. Read the #27 diff (`window-ipc.ts`, `shared/ipc.ts`, `App.tsx`).
+2. Add `test/main/window-ipc-extra.test.ts`, exercising the real handler through a mocked `ipcMain.handle`.
+3. Run lint / typecheck / test.
 
-## 3. 改动的文件
-| 文件 | 改动 | 对应的需求 |
-|------|------|------------|
-| `apps/desktop/test/main/window-ipc-extra.test.ts` | 新增 40 个用例 | 白名单、合法动作、窗口销毁、平台参数 |
-| 本日志与 PR 记录 | 新增 | project-records |
+## 3. Modified Files
+| File | Changes | Requirement |
+|------|---------|-------------|
+| `apps/desktop/test/main/window-ipc-extra.test.ts` | Added 40 test cases | Allowlist, valid actions, window destruction, platform parameters |
+| This log and PR record | Added | project-records |
 
-## 4. 验证
-本地 `pnpm lint`、`pnpm typecheck`、`pnpm test` 结果见 PR 记录。未跑 e2e（本次未改 e2e）。
+## 4. Verification
+See the PR record for local `pnpm lint`, `pnpm typecheck`, and `pnpm test` results. Did not run e2e (e2e was not modified in this PR).
 
-## 5. 遗留事项
-- 对话面板宽度和折叠快捷键的逻辑写在 `App.tsx` 组件内部，renderer 没有单测环境（无 jsdom），不改产品代码就测不到，本 PR **未覆盖**。建议 #27 把 clamp 抽成纯函数后再补。
-- 读代码发现：`App.tsx` 从 localStorage 读宽度时没有 clamp，`Number(...) || 400` 只挡住 NaN/0；存的是 `"9999"` 或 `"-50"` 会原样生效。拖动路径有 clamp。未写测试验证，交给功能实现决定。
+## 5. Remaining Items
+- The chat panel width and collapse shortcut logic live inside the `App.tsx` component, and the renderer has no unit test environment (no jsdom), so they cannot be tested without modifying product code and are **not covered** in this PR. Recommend extracting the clamp logic into a pure function in #27 and adding tests afterward.
+- Found while reading the code: `App.tsx` does not clamp the width read from localStorage; `Number(...) || 400` only guards against NaN/0, so stored values like `"9999"` or `"-50"` take effect as-is. The drag path does clamp. Did not write a test to verify; leaving it to the Feature Implementer to decide.

@@ -1,22 +1,22 @@
-# 2026-10-21 窄窗口标题栏和阅读工具栏（fix/titlebar-narrow）
+# 2026-10-21 Narrow-Window Title Bar and Reader Toolbar (`fix/titlebar-narrow`)
 
-- 从 main 2da2ede 起分支，之后合并了 main 3dce4b1，以及 #68 的 7b9d71c 和 8d11baf。
-- **折行原因**：标题栏的按钮可以被压缩、可以换行，工作区名又不让位。Windows 和 macOS 的字体更宽，所以在这两个平台上会折行，Linux 上不会。
-- **「打开 ▾」文字行数**：
-  - 先把「打开」和「▾」拆成两个 span。▾ 会换用另一种字体，两个文本的 top 不同，#68 的行数计数得到 2。
-  - 改回同一个文本节点「打开 ▾」，收起时再单独显示 ▾。
-  - 还去掉了 `line-height: 1`，否则文本高度会超过行高，违反 #68 的规则 (a)。
-- **窗口按钮被挤压**：440px 时，标题列 40vw 把右侧格子压到 132px，比窗口按钮的 138px 还小。右侧格子改为 `minmax(min-content, 1fr)`。
-- **最小宽度**：240 + 360 + 4 + 320 = 924，原来写死的是 900。现在由 `shared/layout-sizes.ts` 计算，renderer 的网格和分隔条夹紧也用这组常量。
-- **对话区宽度**：CSS 的 `clamp` 保证渲染出来的宽度正确，JS 的 `clampChatWidth` 保证保存的状态正确（拖动、缩放窗口、开合侧栏时都会夹紧）。
-- **阅读工具栏**：在最小宽度时，阅读区格子 360px，减去滚动条后工具栏约 345px，会收到第 4 级（适合宽度和框选都进「⋯」）。文档名的 min-width 设为 0，可以完全让出空间（标题栏里有完整的文件名）。
-- xvfb 没有窗口管理器，`maximize()` 不生效，测试改为把窗口设成整个工作区大小。
-- 本 PR 截图的文件名用 `tbfix-` 前缀，避免和 #68 写进同一个目录的 `titlebar-*` 重名、互相覆盖。
-- CI 运行 39616340968 中失败的有两类：
-  - #68 的文本高度断言误报（测试员已在 531327f 改成只数行数）；
-  - macOS 上 smoke 的「框选可见」失败：mac runner 的屏幕只有 1024 宽，阅读区约 376px，工具栏收到了第 4 级，框选进了菜单。收紧工具栏间距后，在最小宽度下也只到第 2 级，框选始终可见。
-- 分隔条：按架构设计师的要求改为「偏好 + 显示宽度」两层。偏好只在拖动结束时写入，显示宽度每次渲染时按窗口夹紧，去掉了固定的 640 上限。
-- CI 运行 39618888325（head 7b510eb）e2e 两个平台都失败，全部是我自己的 `titlebar.spec.ts`：
-  - CI 屏幕只有 1024 宽，「最大化」几乎等于最小宽度，所以「最大化时工具栏完整显示」和「对话区回到 600」不可能成立（1024 − 240 − 4 − 360 = 420）。测试改成按实际屏幕取目标值；本地用 `xvfb -screen 0 1024x768` 复现并验证。
-  - macOS 上点不到「打开」菜单的「工作区…」，被阅读工具栏的「‹」挡住。原因：`.titlebar-left` 设了 `container`，形成层叠上下文，菜单 z-index 20 只在标题栏内部生效，而工具栏是 sticky + z-index 4。这是产品问题，给 `.titlebar` 加了层级，并在 e2e 里断言菜单不被遮挡。
-- 截图对应提交 `5f4271e`（之后只改了层级，画面不变）。
+- Branched from `main` `2da2ede`, then merged `main` `3dce4b1`, as well as `7b9d71c` and `8d11baf` from #68.
+- **Cause of wrapping**: Title bar buttons could shrink and wrap, while the workspace name would not yield space. Fonts on Windows and macOS are wider, causing wrapping on those two platforms but not on Linux.
+- **Line count of "Open ▾"**:
+  - Initially split "Open" and "▾" into two `span` elements. Because `▾` falls back to a different font, the two text runs had different `top` coordinates, causing #68's line-count check to count 2 lines.
+  - Reverted to a single text node `"Open ▾"`, showing `▾` separately only when collapsed.
+  - Also removed `line-height: 1`, which otherwise made the text height exceed `line-height` and violate rule (a) in #68.
+- **Window buttons squeezed**: At 440px, the `40vw` title column compressed the right grid cell to 132px, smaller than the 138px window buttons. Changed the right column to `minmax(min-content, 1fr)`.
+- **Minimum width**: `240 + 360 + 4 + 320 = 924`, previously hardcoded to 900. Now computed from `shared/layout-sizes.ts`, and the renderer grid and splitter clamping share the same constants.
+- **Chat pane width**: CSS `clamp` ensures the rendered width is valid, while JS `clampChatWidth` keeps the saved state valid (clamped when dragging, resizing the window, or toggling the sidebar).
+- **Reader toolbar**: At minimum width, the reader pane column is 360px; minus the scrollbar, the toolbar is about 345px and collapses to level 4 (both "Fit Width" and "Region Select" move into "⋯"). Set the document title's `min-width` to 0 so it can yield all space (the full filename is shown in the title bar).
+- xvfb has no window manager so `maximize()` has no effect; updated tests to resize the window to the full work area instead.
+- Prefixed this PR's screenshot filenames with `tbfix-` to avoid colliding with and overwriting `titlebar-*` files written to the same directory by #68.
+- Two categories of failures occurred in CI run 39616340968:
+  - False positive from #68's text-height assertion (the Tester switched to line-count-only in `531327f`);
+  - macOS smoke test failure on "Region Select visible": the macOS runner screen is only 1024px wide, leaving ~376px for the reader pane, so the toolbar collapsed to level 4 and moved "Region Select" into the overflow menu. After tightening toolbar spacing, even at minimum width it only collapses to level 2, keeping "Region Select" always visible.
+- Splitter: updated per the Architect's guidance to a two-layer "preferred + displayed width" model. Preferred width is written only on drag end, displayed width is clamped to the window on every render, and the fixed 640px upper cap was removed.
+- In CI run 39618888325 (head `7b510eb`), e2e failed on both platforms—all in my own `titlebar.spec.ts`:
+  - The CI screen is only 1024px wide, making "maximized" almost equal to minimum width, so "full toolbar visible when maximized" and "chat pane returns to 600" could never hold (`1024 - 240 - 4 - 360 = 420`). Updated the test to derive target values from the actual screen size; reproduced and verified locally with `xvfb -screen 0 1024x768`.
+  - On macOS, clicking "Workspace..." in the "Open" menu failed because it was covered by the reader toolbar's "‹" button. Cause: `.titlebar-left` had `container` set, creating a stacking context so the menu's `z-index: 20` only applied inside the title bar, whereas the toolbar was `sticky` with `z-index: 4`. This was a product bug; added z-index layering to `.titlebar` and asserted in e2e that the menu is not obscured.
+- Screenshots correspond to commit `5f4271e` (only z-index layering changed afterward, with no visual difference).

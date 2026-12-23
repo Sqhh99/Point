@@ -1,42 +1,42 @@
-# fix(pdf): 文字层选区贴合字形
+# fix(pdf): Align text layer selection with rendered glyphs
 
-v0.2.2 批次（逐项小 PR）：问题 6，PDF 文字选区和字形对不上。不改版本号。
+v0.2.2 batch (small per-issue PRs): Issue 6, PDF text selection misaligned with glyphs. Version number unchanged.
 
-## 根因
-1. **字体解析用了不同的 lang**（主要原因）。pdf.js 给每个 span 定宽的方式，是先在一张隐藏 canvas 上量出这段文字的宽度，再按比例 `scaleX` 拉伸 span。这张 canvas 的 `lang` 是 PDF 的 /Lang，没有设置时为空。文字层 div 却继承了应用的 `<html lang="zh-CN">`。在 Windows 上，Chromium 会按语言把 `serif` / `sans-serif` 解析成 SimSun / 微软雅黑这类中文字体，它们的拉丁字母宽度和量宽时用的 Times / Arial 不一样。结果是 span 比字形宽，相互重叠、被截断，正是截图里 125% 时的样子。
-   - `--scale-factor` 本身是对的（等于 `viewport.scale`），我在 100% 和 125% 下都核对过。
-2. **pdf.js 官方的文字层样式只抄了一部分**。缺了 `text-align: initial`、`text-size-adjust: none`、`forced-color-adjust: none`、`overflow: clip`、`markedContent` 和 `endOfContent` 等规则，也缺 `.hiddenCanvasElement`。
-   - 少了 `.hiddenCanvasElement` 规则，pdf.js 追加到 `<body>` 的测量 canvas 会按行内元素占位，整个窗口因此可以纵向滚动约 18px。这很可能也是问题 1（顶部标题栏被裁掉）的原因，问题 1 会单独开 PR 加一道防护。
+## Root Cause
+1. **Font resolution used a different `lang`** (primary cause). pdf.js sizes each span by first measuring the text width on a hidden canvas, then stretching the span proportionally via `scaleX`. That canvas uses the PDF's `/Lang` (empty when unset), whereas the text layer `div` inherited the app's `<html lang="zh-CN">`. On Windows, Chromium resolves `serif` / `sans-serif` based on language into Chinese fonts like SimSun / Microsoft YaHei, whose Latin glyph widths differ from the Times / Arial used during measurement. As a result, spans became wider than the glyphs, overlapping and getting clipped—exactly what appeared at 125% in the screenshot.
+   - `--scale-factor` itself was correct (equal to `viewport.scale`); I verified it at both 100% and 125%.
+2. **Only part of pdf.js's official text layer CSS was copied**. Rules such as `text-align: initial`, `text-size-adjust: none`, `forced-color-adjust: none`, `overflow: clip`, `markedContent`, and `endOfContent` were missing, as was `.hiddenCanvasElement`.
+   - Without `.hiddenCanvasElement`, the measurement canvas appended by pdf.js to `<body>` took up inline layout space, making the entire window vertically scrollable by about 18px. This is also likely the cause of Issue 1 (top titlebar clipped), which will get a separate PR for dedicated protection.
 
-## 修复
-- **lang 一致**：先取 `page.getTextContent()`，把文字层容器的 `lang` 设成 `content.lang ?? ""`，和 pdf.js 量宽用的 canvas 完全一致，再交给 `TextLayer` 渲染。
-- **补齐官方样式**：按 pdf.js 4.10 的 `pdf_viewer.css` 补全 `.textLayer` 规则，并加上 `.hiddenCanvasElement { display: none }`。另外显式重置可能从外层继承进来、影响字宽的属性（字重、字距、词距、缩进）。颜色都用设计变量。
-- **没加的规则**：官方样式里的选区伪元素规则没有加。#44 定下的规则是选区保持系统默认高亮，相关测试也保持不变。
+## Fix
+- **Consistent `lang`**: fetch `page.getTextContent()` first and set the text layer container's `lang` to `content.lang ?? ""`, matching pdf.js's measurement canvas exactly, before handing it to `TextLayer` to render.
+- **Complete official styles**: fill out the `.textLayer` rules from pdf.js 4.10's `pdf_viewer.css`, and add `.hiddenCanvasElement { display: none }`. Also explicitly reset inherited properties that affect text width (font weight, letter spacing, word spacing, text indent). All colors use design tokens.
+- **Omitted rules**: did not include the selection pseudo-element rules from the official stylesheet. #44 established that selections must keep the system default highlight, and the related tests remain unchanged.
 
-## 截图（提交 `98a2439`，全选三行时的选区）
-100%：
+## Screenshots (commit `98a2439`, all three lines selected)
+100%:
 
 ![](https://raw.githubusercontent.com/Sqhh99/Point/98a2439c6b775bf1dd6f7f8f16f626129e7f1242/docs/assets/pr/2026-10-21-pdf-selection-100.png)
 
-125%：
+125%:
 
 ![](https://raw.githubusercontent.com/Sqhh99/Point/98a2439c6b775bf1dd6f7f8f16f626129e7f1242/docs/assets/pr/2026-10-21-pdf-selection-125.png)
 
-深色 100%：
+Dark 100%:
 
 ![](https://raw.githubusercontent.com/Sqhh99/Point/98a2439c6b775bf1dd6f7f8f16f626129e7f1242/docs/assets/pr/2026-10-21-pdf-selection-100-dark.png)
 
-深色 125%：
+Dark 125%:
 
 ![](https://raw.githubusercontent.com/Sqhh99/Point/98a2439c6b775bf1dd6f7f8f16f626129e7f1242/docs/assets/pr/2026-10-21-pdf-selection-125-dark.png)
 
-## 测试计划
-- [x] 新增 e2e `pdf-text-layer.spec.ts`，用 Times-Roman 三行长句，在 100% 和 125% 下分别检查：
-  - 文字层的 `lang` 为空，不继承 zh-CN；
-  - 每个 span 左右边缘和 canvas 上的墨迹相差不超过 3px × 缩放；
-  - 全选文字层复制出来的正好是三行原文；
-  - 窗口本身不可滚动（`scrollHeight - clientHeight ≤ 0`）。
-- [x] fixture `makePdf` 加了可选的字体参数，默认仍是 Helvetica，原有用法不变。
-- [x] 本地 xvfb 下 e2e 34 项全部通过；test:main 746 项（14 项跳过，与 main 相同）；core 197 项；typecheck 和 lint 干净；`pnpm install --frozen-lockfile` 通过（lockfile 未改动）。
-- [ ] 六项 CI 全绿（Windows 的 e2e 会实际跑到 SimSun / 微软雅黑那条路径）
-- 说明：box 是 Linux，fontconfig 不会按 lang 换字体，所以本地无法复现截图里的重叠，只能用上面的不变量来保证。Windows 上的效果要靠 CI 的 windows e2e 和实机复核。
+## Test Plan
+- [x] Added e2e `pdf-text-layer.spec.ts` using three long lines in Times-Roman, verifying at both 100% and 125%:
+  - The text layer's `lang` is empty and does not inherit `zh-CN`;
+  - Left and right edges of every span are within 3px × scale of the canvas ink;
+  - Selecting all in the text layer copies the exact three original lines;
+  - The window itself is not scrollable (`scrollHeight - clientHeight ≤ 0`).
+- [x] Added an optional font parameter to the `makePdf` fixture, defaulting to Helvetica so existing callers are unaffected.
+- [x] Locally under xvfb: all 34 e2e tests passed; `test:main` 746 passed (14 skipped, same as `main`); `core` 197 passed; typecheck and lint clean; `pnpm install --frozen-lockfile` passed (lockfile untouched).
+- [ ] All 6 CI checks green (Windows e2e will actually exercise the SimSun / Microsoft YaHei code path)
+- Note: this environment is Linux, where fontconfig does not switch fonts by `lang`, so the overlap in the screenshot cannot be reproduced locally and is guarded by the invariants above. Behavior on Windows relies on CI Windows e2e and verification on a real machine.

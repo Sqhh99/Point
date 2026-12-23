@@ -1,20 +1,20 @@
-# design: README 配图
+# design: README Assets
 
-## 关联
-README 优化（功能实现负责文字）。
+## Context
+README optimization (Feature Implementer handles copy).
 
-## 改了什么
-新增 `docs/assets/hero.png` 头图与 `docs/assets/screenshot-v0.2-design.png` 界面预览。
+## What Changed
+Added `docs/assets/hero.png` hero banner and `docs/assets/screenshot-v0.2-design.png` UI preview.
 
-## 改动类型
-文档 / 设计素材。
+## Change Type
+Docs / design assets.
 
-## 版本号
-不升（文档类）。
+## Version
+No bump (documentation).
 
-## 如何测试
-在 GitHub 上打开两张图查看。
+## How Tested
+Opened both images on GitHub to verify rendering.
 
-## 检查项
-- [x] 只加图片和记录，不改代码
-- [ ] UI 改动附改前改后截图（不适用）
+## Checklist
+- [x] Only added images and records; no code changes
+- [ ] Before/after screenshots attached for UI changes (N/A)

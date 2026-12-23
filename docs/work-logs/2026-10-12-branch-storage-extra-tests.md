@@ -1,40 +1,40 @@
-# 工作日志：分支对话存储的补充测试
+# Work Log: Extra Tests for Branch Conversation Storage
 
-- **日期：** 2026-10-12
-- **分支：** `test/branch-storage-extra`（从 #23 的 `feat/branch-storage` `f72da51` 拉出）
-- **执行者：** 测试员
-- **相关记录：** [PR 记录](../pull-requests/2026-10-12-branch-storage-extra-tests.md)
+- **Date:** 2026-10-12
+- **Branch:** `test/branch-storage-extra` (branched from #23's `feat/branch-storage` at `f72da51`)
+- **Executor:** Tester
+- **Related Records:** [PR Record](../pull-requests/2026-10-12-branch-storage-extra-tests.md)
 
-## 1. 请求
-> @测试员 可以在这个分支上补你列的那几类测试了。（功能实现，#23）
+## 1. Request
+> @Tester You can now add the extra test categories you listed on this branch. (Feature Implementer, #23)
 
-在 #23 已有测试之外，补上不重复的用例：真实 v0.1.0 库迁移、深层分支、同一回答多分支、非法 span、从用户消息派生、关闭重开持久化、重新生成保留分支（已知限制）。
+Beyond the existing tests in #23, add non-overlapping test cases: real v0.1.0 database migration, deep branching, multiple branches from the same assistant reply, invalid spans, branching from a user message, persistence across close and reopen, and preserving branches on regeneration (known limitation).
 
-## 2. 计划
-1. 读 #23 的 `branches.test.ts`、`migrate-fixture.test.ts`、`tree.test.ts`，列出已覆盖的情况。
-2. 新增 `apps/desktop/test/main/branches-extra.test.ts`，只写没覆盖的。
-3. 对测出的问题用 `it.fails` 记录，不改产品代码。
-4. 本地跑 lint、typecheck、test。
+## 2. Plan
+1. Read `branches.test.ts`, `migrate-fixture.test.ts`, and `tree.test.ts` from #23 and list what is already covered.
+2. Add `apps/desktop/test/main/branches-extra.test.ts`, covering only the uncovered cases.
+3. Record any bugs found with `it.fails` without modifying product code.
+4. Run lint, typecheck, and test locally.
 
-## 3. 改动的文件
-| 文件 | 改动 | 对应的需求 |
-|------|------|------------|
-| `apps/desktop/test/main/branches-extra.test.ts` | 新增 17 个用例（其中 4 个 `it.fails`） | 补测分支对话存储 |
-| `docs/work-logs/2026-10-12-branch-storage-extra-tests.md` | 本文件 | project-records |
-| `docs/pull-requests/2026-10-12-branch-storage-extra-tests.md` | PR 记录 | project-records |
+## 3. Modified Files
+| File | Change | Corresponding Requirement |
+|------|--------|---------------------------|
+| `apps/desktop/test/main/branches-extra.test.ts` | Added 17 test cases (including 4 `it.fails`) | Extra tests for branch conversation storage |
+| `docs/work-logs/2026-10-12-branch-storage-extra-tests.md` | This file | project-records |
+| `docs/pull-requests/2026-10-12-branch-storage-extra-tests.md` | PR Record | project-records |
 
-没有改产品代码，没有改版本号。
+No product code or version number was modified.
 
-## 4. 验证
-- `pnpm lint` 通过，`pnpm typecheck` 通过。
-- `pnpm test`：core 91 个、main 67 个全过（main 原 50 个，新增 17 个）。
-- 把 4 个 `it.fails` 临时改成普通 `it` 跑过一次，确认它们失败的原因就是下面描述的问题，而不是测试写错。
-- 没跑 `pnpm e2e`：本次只加了 main 进程的集成测试，没碰界面。
+## 4. Verification
+- `pnpm lint` passed; `pnpm typecheck` passed.
+- `pnpm test`: 91 core tests and 67 main tests all passed (main previously had 50; 17 added).
+- Temporarily changed the 4 `it.fails` cases to regular `it` and ran them once to verify they fail for the exact issues described below rather than test bugs.
+- Did not run `pnpm e2e`: this change only adds main-process integration tests and does not touch the UI.
 
-## 5. 测出的问题（只记录，不修）
-1. **迁移 002 的同毫秒排序和 v0.1.0 不一致。** v0.1.0 显示消息用 `ORDER BY created_at, rowid`；002 遇到 `created_at` 相同时按 `id`（随机 UUID）排。真实 fixture 里那段 6 条消息的对话有 5 条在同一毫秒写入，迁移后的主线顺序被打乱，发给模型的上下文顺序也会错。#23 里 `migrate.test.ts` 的合成用例恰好断言了按 `id` 排，所以没发现。
-2. **span 可以切开代理对。** `spanMatches` 只比较 `slice` 是否等于 `quote`，如果 `quote` 本身就是被切出的半个 emoji（孤立代理），会被接受，存下一个坏掉的引用。
-3. **重新生成会删掉派生分支**（#23 已知限制，⑥ 处理）。
+## 5. Issues Found (Recorded Only, Not Fixed)
+1. **Migration 002 same-millisecond ordering does not match v0.1.0.** v0.1.0 displays messages using `ORDER BY created_at, rowid`; when `created_at` is equal, migration 002 sorts by `id` (a random UUID). In the real fixture, 5 out of 6 messages in a conversation were written in the same millisecond, so migration scrambles the main thread order and causes context sent to the model to be out of order. The synthetic case in #23's `migrate.test.ts` happened to assert sorting by `id`, so this went unnoticed.
+2. **Spans can split surrogate pairs.** `spanMatches` only compares whether `slice` equals `quote`. If `quote` itself is half of a split emoji (a lone surrogate), it is accepted and stored as a broken quote reference.
+3. **Regeneration deletes derived branches** (known limitation in #23, to be handled in ⑥).
 
-## 6. 遗留事项
-- 修复后把对应的 `it.fails` 改回 `it`。
+## 6. Remaining Items
+- Convert the corresponding `it.fails` cases back to `it` once fixed.

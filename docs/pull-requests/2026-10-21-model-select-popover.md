@@ -1,33 +1,33 @@
-# fix(ui): 模型选择器改为上浮暗色 popover（勾选、去设置按钮）
+# fix(ui): Replace model selector with upward dark popover (checkmark, Go to Settings button)
 
-v0.2.2 批次，问题 (f)。不改版本号。
+v0.2.2 batch, issue (f). No version bump.
 
-## 问题
-对话输入上方的模型选择仍是系统原生 `<select>`：不能上浮、不能统一暗色、长模型 id 被截断，「去设置」在未配置时只是灰色文字链。
+## Issue
+The model selector above the chat input was still a native system `<select>`: it could not open upward, could not consistently match dark mode, truncated long model IDs, and "Go to Settings" in the unconfigured state was just a gray text link.
 
-## 修复
-- **自定义 listbox**（禁止原生 `<select>`）：触发器为「当前模型名 + ▾」，整块可点，高度 ≥ 32px；支持 ↑↓ / Enter / Esc。
-- **面板向上弹出**（底边贴触发器顶边）：背景 `--bg-elevated`、1px `--border`、圆角 8、轻阴影；`min-width: max(220px, 触发器宽)`，宽度随最长项增长，不超过所在栏（`100cqi`）；`max-height: 280px` 溢出滚动。
-- **选项**：行高 ≥ 32，左右 12px；当前项右侧 ✓（`--accent`）；hover `--hover`；未配置密钥项用 `--text-disabled` 并禁用。
-- **能力图标**：`vision === true` 的模型在触发器和选项里保留小眼睛图标（与 mute 图标色一致），不删。
-- **「去设置」**：列表底部分隔线下方的独立按钮，高度 ≥ 32、全宽；点击关面板并打开设置。未配置空态同样改为该按钮（不再用文字链）。
+## Fix
+- **Custom listbox** (native `<select>` forbidden): trigger shows "current model name + ▾", clickable across the full element, height ≥ 32px; supports ↑↓ / Enter / Esc.
+- **Popover opens upward** (bottom edge flush with trigger top edge): background `--bg-elevated`, 1px `--border`, border-radius 8, subtle shadow; `min-width: max(220px, trigger width)`, width expands to fit the longest item without exceeding its column (`100cqi`); `max-height: 280px` with overflow scrolling.
+- **Options**: row height ≥ 32, horizontal padding 12px; checkmark ✓ (`--accent`) on the right of the active item; hover `--hover`; unconfigured-key items styled with `--text-disabled` and disabled.
+- **Capability icon**: models with `vision === true` retain the small eye icon in both the trigger and options (matching the mute icon color), not removed.
+- **"Go to Settings"**: dedicated full-width button (height ≥ 32) below a divider at the bottom of the list; clicking closes the popover and opens Settings. The unconfigured empty state also uses this button instead of a text link.
 
-## 截图（提交 `1cba81f9e4fdece130a9654f9806f177779e4677`）
-打开面板（浅色）：
+## Screenshots (commit `1cba81f9e4fdece130a9654f9806f177779e4677`)
+Open popover (light):
 
 ![](https://raw.githubusercontent.com/Sqhh99/Point/1cba81f9e4fdece130a9654f9806f177779e4677/docs/assets/pr/2026-10-21-model-select-popover.png)
 
-打开面板（暗色）：
+Open popover (dark):
 
 ![](https://raw.githubusercontent.com/Sqhh99/Point/1cba81f9e4fdece130a9654f9806f177779e4677/docs/assets/pr/2026-10-21-model-select-popover-dark.png)
 
-选中项打勾 + 触发器：
+Selected item checkmark + trigger:
 
 ![](https://raw.githubusercontent.com/Sqhh99/Point/1cba81f9e4fdece130a9654f9806f177779e4677/docs/assets/pr/2026-10-21-model-select-trigger.png)
 
-## 测试计划
-- [x] e2e `docs-and-model.spec.ts` 全部改为 listbox API（`pickModelBar` / `modelOptionCount`）；20 项通过
-- [x] 选项文案仍为纯模型 id（无「看图」「思考」标签）；有 vision 的项带能力图标
-- [x] 全部 e2e 45 项通过；test:main 782；typecheck / lint 通过
+## Test Plan
+- [x] Migrated all e2e tests in `docs-and-model.spec.ts` to the listbox API (`pickModelBar` / `modelOptionCount`); 20 passed
+- [x] Option text remains plain model ID (no "Vision" / "Reasoning" tags); vision-capable items include the capability icon
+- [x] All 45 e2e tests passed; `test:main` 782; typecheck / lint passed
 - [x] `pnpm install --frozen-lockfile`
-- [ ] 六项 CI 全绿
+- [ ] All six CI checks green

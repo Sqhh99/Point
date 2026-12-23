@@ -1,17 +1,17 @@
-# fix(multi-model): settings:changed、tasks:run 带模型、model-notice
+# fix(multi-model): settings:changed, model in tasks:run, and model-notice
 
-## 摘要
-修复 #55 真机构建未通过的三项契约：设置保存后广播并刷新 ModelBar/状态栏；提问 IPC 必须带上当前模型与思考等级；不可用模型回退提示经 `model-notice` 只展示一次。
+## Summary
+Fixes three contracts that failed during real-device testing of #55: broadcast settings updates after saving to refresh ModelBar/status bar; include the active model and reasoning effort in the ask IPC call; deliver fallback notices for unavailable models via `model-notice` and show each only once.
 
-## 动机
-合入后的实机验证发现 ModelBar 只在 `conversationId` 变化时拉列表，设置页改模型后状态栏/下拉不同步；`AIPanel.run()` 丢弃了 model/effort；`resolveAsk` 的 notice 未传到 UI。
+## Motivation
+Post-merge testing on a real build revealed that ModelBar only fetched the model list when `conversationId` changed, leaving the status bar/dropdown out of sync after changing models in Settings; `AIPanel.run()` dropped model/effort; and notices from `resolveAsk` were not forwarded to the UI.
 
-## 主要改动
-- IPC：`settings:changed` + `TaskEvent["model-notice"]`
-- main：保存后广播；stream 发 notice；首问写入 conversation model/effort
-- renderer：ModelBar/App 订阅；`run()` 透传 pick；一次展示 notice
+## Key Changes
+- IPC: `settings:changed` + `TaskEvent["model-notice"]`
+- main: broadcast after saving; emit notice on stream; write conversation model/effort on the first question
+- renderer: ModelBar/App subscribe; `run()` forwards the selected model/effort; display notice once
 
-## 测试计划
-- [x] 单测 multi-model followup
-- [x] e2e docs-and-model（ModelBar / 首问 / notice）
-- [ ] 六项 CI 全绿
+## Test Plan
+- [x] Unit tests for multi-model followup
+- [x] e2e docs-and-model (ModelBar / first question / notice)
+- [ ] All six CI checks green

@@ -1,34 +1,34 @@
-# 工作日志：CI 始终尝试上传完整 e2e 结果包
+# Work Log: Always Attempt to Upload Full E2E Results Bundle in CI
 
-- **日期：** 2026-11-17
-- **分支：** `ci/e2e-results-always-upload`（从 `main` 的 `460d2bd674b9805c0898754ea75d150994fbfd37` 拉出）
-- **执行者：** 工程效能
-- **相关记录：** [PR 记录](../pull-requests/2026-11-17-ci-e2e-results-always-upload.md)
+- **Date:** 2026-11-17
+- **Branch:** `ci/e2e-results-always-upload` (branched from `main` at `460d2bd674b9805c0898754ea75d150994fbfd37`)
+- **Assignee:** Engineering Productivity
+- **Related Records:** [PR Record](../pull-requests/2026-11-17-ci-e2e-results-always-upload.md)
 
-## 1. 请求
-> 允许你用已登录 GitHub CLI 在独立工作区提交这个 CI 小 PR，并检查 Windows/macOS 运行结果；不合并、不发布。
+## 1. Request
+> You are permitted to use the logged-in GitHub CLI in an isolated workspace to submit this small CI PR and check the Windows/macOS run results; do not merge or release.
 
-只改 `.github/workflows/ci.yml` 中完整 `e2e-results` 产物的上传条件与步骤名，并按仓库约定附上独立记录。不改产品、e2e、Playwright 配置、版本、runner、超时或重试，不合并、不发版、不关闭 issue。
+Only change the upload condition and step name for the full `e2e-results` artifact in `.github/workflows/ci.yml`, and include standalone records per repository conventions. Do not touch product code, e2e tests, Playwright config, version, runners, timeouts, or retries; do not merge, release, or close issues.
 
-## 2. 计划
-1. 只读确认远端没有同类开放 PR 或同名分支，再独立克隆最新 `main`。
-2. 在独立分支只改 ci.yml 两项，并按 `project-records` 写工作日志和 PR 记录。
-3. 本地静态验证后提交、推送一次并开小 PR（Related to #79，不写 closes）。
-4. 等待 Windows/macOS CI，检查 `e2e-results` 产物；不合并、不发布。
+## 2. Plan
+1. Perform a read-only check to confirm there is no similar open PR or branch with the same name on the remote, then create an isolated clone of the latest `main`.
+2. On a dedicated branch, change only the two fields in `ci.yml`, and write the Work Log and PR Record per `project-records`.
+3. After local static validation, commit, push once, and open a small PR (`Related to #79`, without `closes`).
+4. Wait for Windows/macOS CI and inspect the `e2e-results` artifacts; do not merge or release.
 
-## 3. 改动的文件
-| 文件 | 改动 | 对应的需求 |
-|------|------|------------|
-| `.github/workflows/ci.yml` | 将「Upload e2e trace and screenshots on failure」改为「Upload e2e trace and screenshots」，`if: failure()` 改为 `if: always()`。路径 `apps/desktop/test-results`、14 天保留期、`if-no-files-found: ignore`、截图上传步骤、runner、超时/重试与双平台门禁均未改。 | 任务失败后重试变绿时，仍尝试上传本轮已生成的完整结果目录 |
-| `docs/work-logs/2026-11-17-ci-e2e-results-always-upload.md` | 新增本日志 | project-records |
-| `docs/pull-requests/2026-11-17-ci-e2e-results-always-upload.md` | 新增 PR 记录，同时作为 PR 正文 | project-records |
+## 3. Modified Files
+| File | Change | Requirement |
+|------|--------|-------------|
+| `.github/workflows/ci.yml` | Renamed "Upload e2e trace and screenshots on failure" to "Upload e2e trace and screenshots" and changed `if: failure()` to `if: always()`. The path `apps/desktop/test-results`, 14-day retention, `if-no-files-found: ignore`, screenshot upload step, runners, timeouts/retries, and dual-platform gates were left unchanged. | Still attempt to upload the full results directory generated during the run when a job fails initially and turns green on retry |
+| `docs/work-logs/2026-11-17-ci-e2e-results-always-upload.md` | Added this work log | project-records |
+| `docs/pull-requests/2026-11-17-ci-e2e-results-always-upload.md` | Added PR Record, also used as the PR body | project-records |
 
-## 4. 验证
-- 已跑：对基线 `ci.yml` 做统一 diff；PyYAML `safe_load` 原文与改后文件；结构对比仅 `jobs.e2e.steps[7]` 的 `name` 与 `if` 两处不同。
-- 提交时尚未运行 `pnpm lint` / `typecheck` / `test` / `e2e`（本改动不涉及产品或测试代码），也尚未在 Windows / macOS 运行器上验收产物上传。
-- Playwright 配置未改。`use.trace` 未设置，默认 `off`，且该选项覆盖不到 Electron。仅 `smoke.spec.ts` 手工录制，并在文件内有失败时写出 `trace-retry${retry}.zip`。`always()` 只能上传本轮作业结束时磁盘上已有的文件，不能恢复未生成、已被覆盖或此前因 `if: failure()` 而丢失的 trace。
+## 4. Verification
+- Ran: unified diff against baseline `ci.yml`; PyYAML `safe_load` on both original and modified files; structural comparison showed only `name` and `if` on `jobs.e2e.steps[7]` changed.
+- Did not run `pnpm lint` / `typecheck` / `test` / `e2e` before committing (this change does not touch product or test code), and have not yet verified artifact upload on Windows / macOS runners.
+- Playwright configuration was not modified. `use.trace` is unset (defaults to `off`), and that option does not cover Electron anyway. Only `smoke.spec.ts` records traces manually and writes `trace-retry${retry}.zip` when a failure occurs within the file. `always()` can only upload files present on disk at the end of the job; it cannot recover traces that were never generated, were overwritten, or were previously lost due to `if: failure()`.
 
-## 5. 遗留事项
-- 开 PR 后检查 Windows / macOS 的 `e2e-results-*` 产物。若这次未出现「首次失败、重试后任务变绿」，该场景视为未实测，不能声称首次失败 trace 保证留存。
-- Related to #79，本改动不修复 Windows 偶发拖选失败的根因，不能单独关闭该 issue。
-- 不合并、不发版、不打 tag。
+## 5. Open Items
+- After opening the PR, inspect the `e2e-results-*` artifacts on Windows and macOS. If no "initial failure followed by green retry" occurs in this run, treat that scenario as unverified and do not claim first-failure traces are guaranteed to be retained.
+- Related to #79: this change does not fix the root cause of intermittent Windows drag-selection failures and cannot close that issue on its own.
+- Do not merge, release, or tag.

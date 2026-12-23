@@ -1,69 +1,69 @@
-# fix(chat): 公式与标题排版跟进
+# fix(chat): Formula and heading typography follow-up
 
-v0.2.2 批次，是 #62（公式渲染）的跟进。不改版本号。
+v0.2.2 batch, follow-up to #62 (formula rendering). No version bump.
 
-## 问题与修复
-1. **价格被当成公式**：`价格 $5 和 $10 都行。` 被渲染成公式。
-   - 现在在解析之后做一次 mdast 变换，按 Pandoc 规则判断：单个 `$` 的行内公式，如果开头 `$` 后面是空白，或结尾 `$` 前面是空白、后面紧跟数字，就不算公式。
-   - 不算公式的节点改成 text 节点，值是源切片，position 不变。
-   - 解析前不改写、不转义字符串。
-   - rendered-map 和渲染端共用这一判断，所以价格文字的追问锚点和源文完全一致。
-2. **公式字号**：对话里 `.katex` 是正文的 1.05em（KaTeX 默认是 1.21em）。标题里的公式是 1em。
-3. **标题字号**：
-   - h1 18px/600，margin 20px 0 8px；
-   - h2 16px/600，margin 16px 0 6px；
-   - h3 15px/600；
-   - 第一个标题没有上边距（沿用 `.markdown > :first-child`）。
-4. **字体不内联**：renderer 的 `build.assetsInlineLimit` 对 .woff/.woff2/.ttf/.otf/.eot 一律不内联（`apps/desktop/vite-assets.ts`）。
-   - 原因：小字体（如 KaTeX_Size*）原本会被内联成 `data:` URI，被 CSP（`default-src 'self'`）拦截，`\bigg` 会显示错。
-   - CSP 不变。
-5. **行内 `\dfrac`**：只在 `displayMode: false`（行内公式、标题里的公式）时用 KaTeX 宏 `{"\\dfrac": "\\frac"}`，行内分式不再把行高撑大。
-   - 块级公式里的 `\dfrac` 不变。
-   - 保存的消息文字、rendered-map 的 LaTeX 源码和 TeX annotation 都还是 `\dfrac`。
-6. **块级公式框**：
-   - margin 12px 0，没有左右边距，占满正文宽度；
-   - padding-block 4px；
-   - 横向滚动条高 6px，轨道透明；
-   - 滑块 `color-mix(in srgb, currentColor 20%, transparent)`，悬停 35%，圆角 3px。
-   - 没有写死颜色，深浅主题通用。
-7. **错误公式颜色**：用 `var(--danger)`，值不需要改。对比度：
+## Issues and Fixes
+1. **Prices treated as formulas**: `Price $5 and $10 are both fine.` (in the Chinese test string) was rendered as a formula.
+   - Added a post-parse mdast transform following Pandoc rules: for single-`$` inline math, if the opening `$` is followed by whitespace, or the closing `$` is preceded by whitespace or immediately followed by a digit, it is not treated as a formula.
+   - Non-formula nodes are converted to text nodes whose value is the original source slice, keeping `position` unchanged.
+   - No string rewriting or escaping before parsing.
+   - `rendered-map` and the renderer share this exact check, so follow-up anchors on price text match the source text exactly.
+2. **Formula font size**: `.katex` in chat is 1.05em of body text (KaTeX default is 1.21em). Formulas inside headings are 1em.
+3. **Heading font sizes**:
+   - h1 18px/600, margin 20px 0 8px;
+   - h2 16px/600, margin 16px 0 6px;
+   - h3 15px/600;
+   - The first heading has no top margin (reusing `.markdown > :first-child`).
+4. **No font inlining**: the renderer's `build.assetsInlineLimit` never inlines .woff/.woff2/.ttf/.otf/.eot files (`apps/desktop/vite-assets.ts`).
+   - Reason: small fonts (such as `KaTeX_Size*`) were previously inlined as `data:` URIs and blocked by CSP (`default-src 'self'`), causing `\bigg` to render incorrectly.
+   - CSP remains unchanged.
+5. **Inline `\dfrac`**: applies the KaTeX macro `{"\\dfrac": "\\frac"}` only when `displayMode: false` (inline formulas and formulas in headings), so inline fractions no longer inflate line height.
+   - `\dfrac` in block formulas is unchanged.
+   - Saved message text, LaTeX source in `rendered-map`, and TeX annotations remain `\dfrac`.
+6. **Block formula container**:
+   - `margin: 12px 0`, no left/right margin, full body width;
+   - `padding-block: 4px`;
+   - Horizontal scrollbar height 6px with transparent track;
+   - Thumb `color-mix(in srgb, currentColor 20%, transparent)`, 35% on hover, border-radius 3px.
+   - No hardcoded colors; works in both light and dark themes.
+7. **Error formula color**: uses `var(--danger)`; no value changes needed. Contrast ratios:
 
-   | 主题 | --danger | --bg | --panel | --bg-elevated |
+   | Theme | --danger | --bg | --panel | --bg-elevated |
    | --- | --- | --- | --- | --- |
-   | 浅色 | #cf222e | 5.13:1 | 4.74:1 | 5.36:1 |
-   | 深色 | #ff6b6b | 6.20:1 | 5.72:1 | 5.16:1 |
+   | Light | #cf222e | 5.13:1 | 4.74:1 | 5.36:1 |
+   | Dark | #ff6b6b | 6.20:1 | 5.72:1 | 5.16:1 |
 
-   全部 ≥ 4.5:1，有单测锁定。
+   All ≥ 4.5:1, locked in by unit tests.
 
-## 截图（提交 `b776f6c`）
-浅色：
+## Screenshots (commit `b776f6c`)
+Light:
 
 ![](https://raw.githubusercontent.com/Sqhh99/Point/b776f6c6aa20996b2a92c239344d244e39d56bc6/docs/assets/pr/2026-10-21-math-followup.png)
 
-深色：
+Dark:
 
 ![](https://raw.githubusercontent.com/Sqhh99/Point/b776f6c6aa20996b2a92c239344d244e39d56bc6/docs/assets/pr/2026-10-21-math-followup-dark.png)
 
-## 测试计划
-- [x] core vitest 208 项。`rendered-map.test.ts` 新增「Pandoc dollar rule」：
-  - 价格行没有公式，可见文字等于源文；
-  - 选中「$5 和 $10」得到锚点 `{start:3,end:11}`，quote 与源切片一致；
-  - 空白和数字的几种情况；
-  - `$$x$$`、`\(y\)`、块级 `$$` 仍然是公式；
-  - 代码里的不受影响。
+## Test Plan
+- [x] 208 core vitest tests. Added "Pandoc dollar rule" to `rendered-map.test.ts`:
+  - Price line contains no formula; visible text equals source text;
+  - Selecting "$5 and $10" (in the Chinese test string) yields anchor `{start:3,end:11}`, with `quote` matching the source slice;
+  - Various whitespace and trailing-digit cases;
+  - `$$x$$`, `\(y\)`, and block `$$` still render as formulas;
+  - Content inside code is unaffected.
 
-  其中 3 项修复前失败。
-- [x] desktop test:main。
-  - `math-render.test.ts` 新增 3 项：行内 `\dfrac` 和 `\frac` 输出一致（annotation 除外，仍是 `\dfrac`）；块级不受影响；价格不渲染。修复前有 2 项失败。
-  - 新增 `chat-typography.test.ts`：KaTeX 字号、标题、块级框和滚动条、`--danger` 对比度 ≥ 4.5:1（两个主题、三种背景），以及 assetsInlineLimit。
-  - fork-sibling-extra 有一次在满负载下超时，单独重跑 23/23 通过，和本 PR 无关。
-- [x] e2e 36 项全部通过（本地 xvfb + keyring）。新增 TYPO-PROBE 用例：
-  - 价格行是纯文字，没有 `.katex`；
-  - 行内公式字号比例 1.05±0.01，标题内 1±0.01；
-  - h1/h2 的 computed 字号、字重、边距；
-  - 行内分式所在行和普通行高度差 ≤ 4px；块级 `\dfrac` 高度 > 行内分式的 1.3 倍；
-  - 块级框 margin、padding、宽度等于正文宽度；长公式可以滚动，滚动条高 6px；
-  - 错误文字颜色等于 `--danger`；
-  - 没有 `data:` 字体，KaTeX_Size 字体已加载，控制台没有 CSP 报错。
-- [x] 本地 `pnpm install --frozen-lockfile` 通过（pnpm 10.34.6），lockfile 没有改动
-- [ ] 六项 CI 全绿
+  3 of these failed before the fix.
+- [x] desktop `test:main`.
+  - Added 3 tests in `math-render.test.ts`: inline `\dfrac` produces the same output as `\frac` (except annotation, which stays `\dfrac`); block formulas are unaffected; prices are not rendered as math. 2 failed before the fix.
+  - Added `chat-typography.test.ts`: KaTeX font size, headings, block container and scrollbar, `--danger` contrast ≥ 4.5:1 (both themes, three backgrounds), and `assetsInlineLimit`.
+  - `fork-sibling-extra` timed out once under full load; rerun individually passed 23/23, unrelated to this PR.
+- [x] All 36 e2e tests passed (local xvfb + keyring). Added `TYPO-PROBE` test case:
+  - Price line is plain text with no `.katex`;
+  - Inline formula font size ratio 1.05±0.01, inside headings 1±0.01;
+  - Computed font size, weight, and margins for h1/h2;
+  - Line height difference between a line containing an inline fraction and a normal line ≤ 4px; block `\dfrac` height > 1.3× inline fraction height;
+  - Block container margin, padding, and width equal to body width; long formulas are scrollable with a 6px scrollbar;
+  - Error text color equals `--danger`;
+  - No `data:` fonts, `KaTeX_Size` fonts are loaded, and no CSP errors in console.
+- [x] Local `pnpm install --frozen-lockfile` passed (pnpm 10.34.6), lockfile unchanged
+- [ ] All six CI checks green

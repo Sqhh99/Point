@@ -1,19 +1,16 @@
-# Point 仓库约定（面向 bot）
+# Point Repository Conventions
 
-Point 是一个 Electron 桌面应用（Windows / macOS），用于导入文档、选中内容交给 AI 解读、整理笔记。pnpm 单仓库：`packages/core` 是不依赖 Electron 的纯 TS 核心，`apps/desktop` 是 main / preload / renderer。
+Point is an Electron desktop application (Windows / macOS) for importing documents, selecting content for AI to explain, and organizing notes. It is a pnpm monorepo: `packages/core` is a pure TypeScript core with no Electron dependency, and `apps/desktop` contains main / preload / renderer.
 
-## 分工
-团队为 1 名开发负责人、4 名职责相同的端到端开发（A–D）和 1 名工程效能。一个功能由同一负责人做到交付，不再默认按架构 → UI → 实现 → 测试 → 评审 → 运维串行交接。职责、不做的事和约束见 [`agents/bots/`](agents/bots/README.md)。
+## Required Records
+Write records according to [`agents/skills/project-records`](agents/skills/project-records/SKILL.md):
+- Modifying repository files → `docs/work-logs/` Work Log
+- Reviewing a PR → `docs/code-reviews/` Code Review
+- Before opening a PR → `docs/pull-requests/` PR Record (also used as the PR description)
 
-## 必备记录
-按 [`agents/skills/project-records`](agents/skills/project-records/SKILL.md) 写：
-- 改动仓库文件 → `docs/work-logs/` 工作日志
-- 审查 PR → `docs/code-reviews/` 审查归档
-- 开 PR 前 → `docs/pull-requests/` PR 记录（同时作为 PR 正文）
-
-## 常用命令
-- `pnpm dev`：本地运行
+## Common Commands
+- `pnpm dev`: run locally
 - `pnpm lint` / `pnpm typecheck` / `pnpm test` / `pnpm e2e`
 
-## 版本号
-`va.b.c`：a 大升级或架构调整，b 较大的功能调整或优化，c bug 修复或小优化。功能和修复 PR 升版本，文档和设计稿 PR 不升。
+## Versioning
+`va.b.c`: a for major upgrades or architectural changes, b for significant feature changes or improvements, c for bug fixes or minor refinements. Feature and fix PRs bump the version; documentation and design-spec PRs do not.

@@ -1,50 +1,50 @@
-# 测试：改问（siblingOf）补充
+# Tests: Additional Tests for Edit & Re-ask (siblingOf)
 
-日期：2026-10-12　分支：`test/fork-sibling-extra` → `main`　基线：`b1bb5a0`（#46）
-相关记录：`docs/work-logs/2026-10-12-fork-sibling-extra-tests.md`、`docs/pull-requests/2026-10-12-fork-sibling.md`
+Date: 2026-10-12 | Branch: `test/fork-sibling-extra` → `main` | Base: `b1bb5a0` (#46)
+Related records: `docs/work-logs/2026-10-12-fork-sibling-extra-tests.md`, `docs/pull-requests/2026-10-12-fork-sibling.md`
 
-## 关联
-- #46：「从这里分支」改问时改用 `tasks:run` 的 `siblingOf` 字段。
+## Related
+- #46: Switching "Branch from here" edit & re-ask to use the `siblingOf` field on `tasks:run`.
 
-## 改了什么
-- 新增 `apps/desktop/test/main/fork-sibling-extra.test.ts`，共 13 个用例，其中 2 个 `it.fails`。
-- **校验**：每个用例都对比了消息数、`branch_origin` 行数和对话数，确认被拒绝的请求一行都没有写入。
-  - `siblingOf` 和以下任一字段同时传，都会被拒绝：`parentId`（包括 `null`）、`branch`、`regenerate`。
-  - `siblingOf` 指向回答、指向别的对话、是不存在的 id、是畸形值（数字、空串、对象、数组、布尔），都会被拒绝。
-- **改问**：
-  - 追问分支首问改问：新问题和原问题同一个父消息，`branch_origin` 原样复制（`source_msg_id`、`start`、`end`、`quote` 都相同）。core 的 `siblingsOf` 依次显示 2/2、3/3，面包屑保留在分支里。
-  - 用触发器让写入 `branch_origin` 失败：新消息也没有写入，说明两者在同一事务里。
-  - 主线问题改问（包括第一问）：不写 `branch_origin`。
-  - 嵌套追问分支改问：复制的是内层的来源，面包屑保持嵌套。
-  - 上下文隔离：改问后，发给模型的内容只有根 → 新问题这条路径，不含原问题、原问题的回答和主线后续内容。
-  - 重新加载工作区后，平级关系和复制的 `branch_origin` 都还在。
-- **⑂ 分支数**（按设计师的口径：统计不同的来源段落，分组键是来源回答 id + start + end + quote，和 `siblingsOf` 一致）：
-  - 两段不同的文字：计 2。
-  - 同一段文字、但 start/end 不同：分开计数，而且不算平级。
-  - 不同回答里相同的位置：各自计数。
+## What Changed
+- Added `apps/desktop/test/main/fork-sibling-extra.test.ts` with 13 test cases, including 2 marked `it.fails`.
+- **Validation**: every test compares message count, `branch_origin` row count, and conversation count to confirm rejected requests write zero rows.
+  - Passing `siblingOf` alongside any of the following fields is rejected: `parentId` (including `null`), `branch`, `regenerate`.
+  - Passing `siblingOf` pointing to an assistant reply, pointing to another conversation, using a nonexistent id, or using malformed values (number, empty string, object, array, boolean) is rejected.
+- **Edit & re-ask**:
+  - Edit & re-ask on the first question of a follow-up branch: the new question shares the same parent message as the original question, and `branch_origin` is copied verbatim (`source_msg_id`, `start`, `end`, `quote` all match). core's `siblingsOf` displays `2/2`, `3/3` in turn, and the breadcrumb stays inside the branch.
+  - Using a trigger to force `branch_origin` insertion to fail: the new message is not inserted either, proving both happen in the same transaction.
+  - Edit & re-ask on a main-thread question (including the very first question): does not write `branch_origin`.
+  - Edit & re-ask inside a nested follow-up branch: copies the inner origin and preserves nested breadcrumbs.
+  - Context isolation: after edit & re-ask, the payload sent to the model contains only the root → new question path, excluding the original question, its reply, and subsequent main-thread messages.
+  - After reloading the workspace, sibling relationships and copied `branch_origin` rows persist.
+- **⑂ Branch count** (per the Designer's definition: counts distinct source spans grouped by source reply id + start + end + quote, matching `siblingsOf`):
+  - Two distinct text spans: counts as 2.
+  - Same text with different `start`/`end`: counted separately and not treated as siblings.
+  - Same offsets in different replies: counted separately.
 
-## 发现的问题（已用 it.fails 标出，均已确认改回 it 后会失败）
-1. **⑂ 分支数把改问也算进去了**：`AIPanel.tsx:582` 显示的是 `branchesFrom(...).length`，而 `tree.ts:177` 每个问题都返回一条。
-   - 复现：同一段文字被问 3 次，另有一段文字被问 1 次。期望显示 2，实际是 4（`expected 4 to be 2`）。
-   - 用例只断言界面看得到的数字，不依赖还不存在的函数名。修好后把 `it.fails` 改成 `it` 即可。
-2. **没有对话 id 时，畸形的 siblingOf 被静默忽略**：
-   - `tasks-ipc.ts:49` 把非字符串的值变成 `""`；`tasks-ipc.ts:72` 只检查真假值。
-   - 结果：`{ siblingOf: 123 }` 不带 `conversationId` 时请求成功，新建了对话和消息（`promise resolved instead of rejecting`）。
-   - 带 `conversationId` 时会被正确拒绝。
+## Issues Found (Marked with `it.fails`, All Verified to Fail When Changed Back to `it`)
+1. **⑂ Branch count includes edit & re-ask siblings**: `AIPanel.tsx:582` renders `branchesFrom(...).length`, while `tree.ts:177` returns one entry per question.
+   - Repro: one text span asked 3 times and another text span asked once. Expected 2, got 4 (`expected 4 to be 2`).
+   - The test only asserts the visible number without depending on any yet-to-exist function name. Once fixed, simply change `it.fails` to `it`.
+2. **Malformed `siblingOf` is silently ignored when no conversation id is provided**:
+   - `tasks-ipc.ts:49` turns non-string values into `""`; `tasks-ipc.ts:72` only checks truthiness.
+   - Result: `{ siblingOf: 123 }` without `conversationId` succeeds and creates a new conversation and message (`promise resolved instead of rejecting`).
+   - When `conversationId` is provided, it is properly rejected.
 
-## 改动类型
-- [x] 仅测试、文档、CI 或构建
+## Type of Change
+- [x] Tests, documentation, CI, or build only
 
-## 版本号
-- 不升版本
+## Version
+- No version bump
 
-## 如何测试
+## How It Was Tested
 - [x] `pnpm lint`
 - [x] `pnpm typecheck`
-- [x] `pnpm test`：core 149 项通过；main 659 项通过、14 项跳过（Linux 本地；跳过的是原有用例，以及只在 Windows 上运行的联接用例）。
+- [x] `pnpm test`: core 149 passed; main 659 passed, 14 skipped (local Linux; skipped tests are existing cases plus Windows-only junction tests).
 
-## 检查项
-- 没有改产品代码、版本号和 workflow。
+## Checklist
+- No product code, version number, or workflow changes.
 
-## AI 声明
-- 测试和本文档由 AI（测试员）编写。
+## AI Disclosure
+- Tests and this document were written by AI (Tester).

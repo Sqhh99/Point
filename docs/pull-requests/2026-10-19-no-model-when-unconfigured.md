@@ -1,39 +1,39 @@
-# fix(models): 未配置 API Key 时不显示默认 DeepSeek 模型
+# fix(models): Do Not Show Default DeepSeek Model When API Key Is Unconfigured
 
-## 摘要
-未保存任何 API Key 时，输入框上方的模型栏和状态栏仍显示默认的 DeepSeek 模型，但该模型并不可用。本 PR 改为：未配置时不列出任何模型，模型栏显示只读的「未配置模型」和「去设置」，状态栏显示「未配置」，提问在发请求前就被拒绝并给出明确原因。保存 Key 后（沿用 #56 的 `settings:changed` 广播）立即列出该 API 的模型。
+## Summary
+When no API Key had been saved, the model bar above the input box and the status bar still displayed the default DeepSeek model even though it was unusable. This PR changes the behavior: when unconfigured, no models are listed; the model bar shows read-only "No model configured" and "Go to Settings"; the status bar shows "Not configured"; and asking is rejected before sending any request with a clear reason. Once a key is saved (reusing #56's `settings:changed` broadcast), models for that API appear immediately.
 
-## 根因
-`settings.ts` 的 `listModels()` 无论有没有 Key 都返回当前服务商的全部预设，只是把每项的 `configured` 标成 false；而默认服务商是 deepseek，ModelBar 在没有已配置模型时回退到 `models[0]`，状态栏直接显示 `view().active.model`。于是没有 Key 时也会出现「DeepSeek Flash」。
+## Root Cause
+`listModels()` in `settings.ts` returned all presets for the current provider regardless of whether a key existed, merely marking each item's `configured` as false; because the default provider is deepseek, ModelBar fell back to `models[0]` when no configured model existed, and the status bar directly rendered `view().active.model`. As a result, "DeepSeek Flash" appeared even without a key.
 
-## 主要改动
-- main `settings.ts`：新增 `configuredOf`（当前服务商有 encKey 或 e2e 假模型）；`models:list` 未配置时返回 `{ configured: false, models: [] }`；`SettingsView` 增加 `configured`。Key 本身不会出现在任何返回值里。
-- main `tasks-ipc.ts`：在第一次写库前检查，未配置则抛出「尚未配置模型：请先在设置里填写 API Key」，不建会话、不写消息、不发请求。已有会话里的旧模型名仍走原来的 `resolveAsk` 回退逻辑。
-- renderer：ModelBar 未配置时只显示文字「未配置模型」和文字链接「去设置」（没有下拉箭头，也没有 DeepSeek 名称）；状态栏显示「未配置」；AIPanel 把这个拒绝显示为「未配置模型」加「去设置」，保存 Key 后提示自动消失。
-- style：`.model-empty` 用 `--muted`；下拉选中项用已有的 `--surface-2`。只用设计变量，不做整体配色调整。
+## Key Changes
+- main `settings.ts`: added `configuredOf` (current provider has `encKey` or e2e fake model); `models:list` returns `{ configured: false, models: [] }` when unconfigured; added `configured` to `SettingsView`. The key itself never appears in any return value.
+- main `tasks-ipc.ts`: checks before the first DB write; when unconfigured, throws "No model configured: please enter an API Key in Settings first" without creating a conversation, writing a message, or sending a request. Legacy model names in existing conversations still go through the existing `resolveAsk` fallback logic.
+- renderer: when unconfigured, ModelBar shows only the text "No model configured" and the text link "Go to Settings" (no dropdown arrow, no DeepSeek name); the status bar shows "Not configured"; AIPanel renders this rejection as "No model configured" plus "Go to Settings", and the notice disappears automatically after saving a key.
+- style: `.model-empty` uses `--muted`; selected dropdown item uses existing `--surface-2`. Uses design tokens only, with no broader color scheme changes.
 
-## 截图（提交 `6459107`）
-未配置，模型栏：
+## Screenshots (commit `6459107`)
+Unconfigured, model bar:
 
-![未配置模型栏](https://raw.githubusercontent.com/Sqhh99/Point/64591079a33a215b24ece2951944008b06ed1601/docs/assets/pr/2026-10-19-unconfigured-modelbar.png)
+![Unconfigured model bar](https://raw.githubusercontent.com/Sqhh99/Point/64591079a33a215b24ece2951944008b06ed1601/docs/assets/pr/2026-10-19-unconfigured-modelbar.png)
 
-未配置，设置页（状态栏显示「未配置」，提问被拒绝）：
+Unconfigured, Settings page (status bar shows "Not configured", question rejected):
 
-![未配置设置页](https://raw.githubusercontent.com/Sqhh99/Point/64591079a33a215b24ece2951944008b06ed1601/docs/assets/pr/2026-10-19-unconfigured-settings.png)
+![Unconfigured Settings page](https://raw.githubusercontent.com/Sqhh99/Point/64591079a33a215b24ece2951944008b06ed1601/docs/assets/pr/2026-10-19-unconfigured-settings.png)
 
-保存 Key 后，设置页（状态栏立即显示 deepseek-flash）：
+After saving key, Settings page (status bar immediately shows deepseek-flash):
 
-![已配置设置页](https://raw.githubusercontent.com/Sqhh99/Point/64591079a33a215b24ece2951944008b06ed1601/docs/assets/pr/2026-10-19-configured-settings.png)
+![Configured Settings page](https://raw.githubusercontent.com/Sqhh99/Point/64591079a33a215b24ece2951944008b06ed1601/docs/assets/pr/2026-10-19-configured-settings.png)
 
-保存 Key 后，模型栏只列出当前 API 的模型：
+After saving key, model bar lists only models for the current API:
 
-![已配置模型栏](https://raw.githubusercontent.com/Sqhh99/Point/64591079a33a215b24ece2951944008b06ed1601/docs/assets/pr/2026-10-19-configured-modelbar.png)
+![Configured model bar](https://raw.githubusercontent.com/Sqhh99/Point/64591079a33a215b24ece2951944008b06ed1601/docs/assets/pr/2026-10-19-configured-modelbar.png)
 
-## 测试计划
-- [x] 单测 `multi-model.test.ts`：未配置时 `models:list` 为空且 `configured=false`；有 Key 时列出模型、`view()` 不含 Key；未配置时 `tasks:run` 被拒绝，0 会话 0 消息
-- [x] e2e `docs-and-model.spec.ts`：没有 Key 时没有可选模型、没有 DeepSeek 名称，状态栏显示「未配置」，提问被拒绝且什么都不写；保存 Key 后立即出现该 API 的模型
-- [x] 现有断言没有放宽。「模型设置」套件里每个服务商保存时都会带一个假 Key，因为现在没有 Key 就是未配置；依赖保存 Key 的用例在系统加密不可用时跳过（CI 的 macOS 和 Windows 都可用）
-- [x] 本地实机：xvfb 加 gnome-keyring 运行构建产物，用环境变量里的真实 DeepSeek Key 提问，返回「收到」；渲染进程和 userData 的 JSON 里都没有明文 Key
-- [ ] 六项 CI 全绿
+## Test Plan
+- [x] Unit tests `multi-model.test.ts`: when unconfigured, `models:list` is empty and `configured=false`; with a key, models are listed and `view()` contains no key; when unconfigured, `tasks:run` is rejected with 0 conversations and 0 messages
+- [x] e2e `docs-and-model.spec.ts`: without a key, no selectable models and no DeepSeek name appear, status bar shows "Not configured", asking is rejected with nothing written; after saving a key, models for that API appear immediately
+- [x] No existing assertions were relaxed. Each provider save in the "Model Settings" suite now includes a dummy key because having no key now means unconfigured; cases that depend on saving a key skip when system encryption is unavailable (available on both macOS and Windows in CI)
+- [x] Local real build: ran built app under xvfb + gnome-keyring with a real DeepSeek key from an env var, asked a question and received "Received"; neither the renderer nor userData JSON contains any plaintext key
+- [ ] All six CI checks green
 
-不改版本号、tag 或 release。
+Does not change version number, tag, or release.

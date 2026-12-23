@@ -1,9 +1,9 @@
-# 2026-10-21 PDF 文字层对齐（问题 6）
+# 2026-10-21 PDF Text Layer Alignment (Issue 6)
 
-- 分支 `fix/pdf-text-layer`，起点 main `cbb8a90`。
-- 诊断：写了临时 e2e，比较每个 span 的边框和 canvas 墨迹范围（DSF 1 / 1.25，缩放 100% / 125%）。Linux 上 span 和墨迹相差都在 1–2px 以内，`--scale-factor` 正确，所以截图里的问题出在 Windows 的字体解析上。
-  - 读 pdf.js 4.10 源码：`TextLayer.#layout` 用 `#getCtx(this.#lang)` 量宽，那张 canvas 设了 `canvas.lang = lang`，而 span 继承 `html[lang=zh-CN]`。Windows 上 Chromium 按语言选通用字体族，于是两边用的字体不同，`scaleX` 失真。
-  - 同一个诊断还发现 `CANVAS.hiddenCanvasElement` 按行内元素挂在 body 末尾，`document.scrollingElement` 能多滚 18px，和问题 1 的截图相符。
-- 修复：设置容器的 `lang`，补齐官方 CSS（不含选区伪元素规则，#44 的测试要求 CSS 里不出现它），加上 `.hiddenCanvasElement`。
-- 测试：新增 e2e（墨迹对齐、lang、复制文字、窗口不可滚动）。第一次跑 test:main 时，被 #44 的「CSS 里不得有 ::selection」断言拦下，已去掉该规则（连注释里也不写这个词），断言保持不变。
-- 风险：截图里选中的文字以白色显示，可能是 Windows 默认的选中文字颜色。lang 修好之后，这些文字会和字形重合，不再错位重叠。如果仍然觉得刺眼，需要产品决定是否放宽 #44 的规则。
+- Branch `fix/pdf-text-layer`, starting from `main` `cbb8a90`.
+- Diagnosis: wrote a temporary e2e test comparing each span's bounding box against canvas ink bounds (DSF 1 / 1.25, zoom 100% / 125%). On Linux, spans and ink differed by at most 1–2px and `--scale-factor` was correct, so the issue in the screenshots came from font resolution on Windows.
+  - Read pdf.js 4.10 source: `TextLayer.#layout` measures widths using `#getCtx(this.#lang)` on a canvas with `canvas.lang = lang`, whereas spans inherit `html[lang=zh-CN]`. On Windows, Chromium resolves generic font families per language, so the two sides used different fonts and `scaleX` became distorted.
+  - The same diagnosis also found that `CANVAS.hiddenCanvasElement` was appended to `body` as an inline element, allowing `document.scrollingElement` to scroll an extra 18px—matching the screenshot for Issue 1.
+- Fix: set `lang` on the container, added the missing official CSS rules (excluding the selection pseudo-element rule, as #44's test forbids it from appearing in CSS), and added `.hiddenCanvasElement`.
+- Tests: added e2e tests (ink alignment, `lang`, text copy, non-scrollable window). The first `test:main` run was caught by #44's "no `::selection` in CSS" assertion; removed that rule (and even avoided the word in comments), keeping the assertion intact.
+- Risk: selected text appeared white in the screenshot, likely Windows' default selected-text color. Once `lang` is fixed, those glyphs align directly on top of the canvas glyphs instead of overlapping with an offset. If it still looks harsh, product will need to decide whether to relax #44's rule.

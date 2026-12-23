@@ -1,9 +1,9 @@
-# 2026-11-10 行首 0–8px 死点
+# 2026-11-10 Line-Start 0–8px Dead Zone
 
-#81 Priority 2：行首 0–8px 按下再拖应能起选。基于 main `a73c479`（#82 已合）开 `feat/line-start-dead-zone`。不混工具条，不混拖过文末。
+#81 Priority 2: Pressing and dragging within 0–8px of the start of a line should start a text selection. Branched `feat/line-start-dead-zone` from `main` `a73c479` (with #82 merged). Does not mix in toolbar changes or dragging past end-of-text.
 
-根因：在字符边缘的亚像素 caret 边界（例如行内约 5px）按下时，Chromium 的拖选可能只移动 caret、不形成选区。#78 相对当时 main 只要求死点不更多，矩阵里仍有 dx=2/5 的失败。
+Root cause: when pressing on a subpixel caret boundary at a character edge (e.g., ~5px into a line), Chromium drag-selection may only move the caret without creating a selection. #78 only required no more dead spots than `main` at the time, so the matrix still had failures at `dx=2/5`.
 
-做法：仅当按下点落在某行 glyph 盒左缘 0–8px 内时记下 caret；`pointermove` 后若选区仍无文本且指针已离开按下 caret，则 `setBaseAndExtent` 从按下点选到指针。页边按下不记录，避免把命中区扩到页边。
+Approach: record the caret only when the press lands within 0–8px of the left edge of a line's glyph box; on `pointermove`, if the selection still has no text and the pointer has moved away from the press caret, call `setBaseAndExtent` to select from the press point to the pointer. Presses in the page margin are not recorded to avoid expanding the hit zone into the margin.
 
-本地验证（Linux/Xvfb）：typecheck 通过；vitest 211、desktop test:main 804 passed；`pdf-embedded-fonts` e2e 7/7（含新矩阵与页边单击清选区）。
+Local verification (Linux/Xvfb): `typecheck` passed; vitest 211 passed, desktop `test:main` 804 passed; `pdf-embedded-fonts` e2e 7/7 passed (including the new matrix and margin click-to-clear selection).

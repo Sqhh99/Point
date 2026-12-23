@@ -1,9 +1,9 @@
-# 2026-11-06 工具条翻下方
+# 2026-11-06 Flip Selection Toolbar Below
 
-#81 第一项：选区工具条盖住选区外正文时翻到末行下方。基于 main `0f3c8c8`（v0.2.3）开 `feat/toolbar-flip-below`。行首 0–8px 死点不在本 PR。
+#81 Priority 1: Flip the selection toolbar below the last selected line when it would cover body text outside the selection. Branched `feat/toolbar-flip-below` from `main` `0f3c8c8` (v0.2.3). The line-start 0–8px dead zone is out of scope for this PR.
 
-2026-11-09：#82 `4014f20` 复验 FAIL——下翻 8px 后仍压下一段约 13px。clamp 改为在视口内寻找最近的不挡 obstacle 的位置。
+2026-11-09: Re-verification of #82 `4014f20` FAILED—after flipping 8px below, the toolbar still overlapped the next paragraph by about 13px. Changed clamping to find the nearest position within the viewport that does not obscure any obstacle.
 
-架构四步：二维相交；从下方候选往选区平移；空隙不够则取相交面积最小并留在阅读区。区域框选不改。
+Four architectural steps: 2D intersection; translate from the below-selection candidate toward the selection; if the gap is too small, pick the position with minimum intersection area while staying inside the reader pane. Region Select is unchanged.
 
-outsideBodyRects slack 2→8：相邻 .pdf-line 行盒重叠约 2.5px（125%），旧容差会把下一行滤掉，下翻后仍压正文。
+`outsideBodyRects` slack 2 -> 8: adjacent `.pdf-line` line boxes overlap by ~2.5px (at 125%), so the old tolerance filtered out the next line, causing the flipped toolbar to still cover body text.
