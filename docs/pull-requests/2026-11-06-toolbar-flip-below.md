@@ -1,16 +1,16 @@
-# fix(ui): 工具条盖住选区外正文时翻到下方
+# fix(ui): Flip selection toolbar below when it would cover unselected body text
 
-#81 第一项。不改版本号。行首死点和拖过文档末尾另开 PR。
+#81 item 1. No version bump. Line-start dead zones and dragging past document end will be handled in separate PRs.
 
-## 行为
-- 默认仍在选区首行上方 8px。
-- 若这个位置会压到选区外的正文（三击整行时最常见），改放到选区末行下方 8px。
-- 翻下去之后如果还会压正文或会出视口，从下方候选往选区推，直到不再与未选正文二维相交，并留在阅读区内（必要时可压在高亮带上）；两边空隙都不够时，停在与未选正文相交面积最小且留在阅读区内的位置。没有传入正文盒子时，原有「上方空间不够才下翻」的行为不变。
+## Behavior
+- Still defaults to 8px above the first line of the selection.
+- If that position would overlap unselected body text (most common when triple-clicking an entire line), moves to 8px below the last line of the selection instead.
+- If flipping below would still overlap body text or go outside the viewport, shifts from the below candidate toward the selection until it no longer intersects unselected body text in 2D while staying inside the reader pane (overlapping the highlight band if necessary). When neither side has enough clearance, settles at the position inside the reader pane with the smallest intersection area against unselected body text. When no body rects are passed, the original "flip below only when space above is insufficient" behavior is unchanged.
 
-## 改动
-- `placeBar` 增加可选 `obstacles`；`Reader.measure` 把 `.pdf-line` / `.block` 里位于选区上方或下方的盒子传进去。相邻行盒常有约 2–3px 重叠，`outsideBodyRects` 的容差为 8px，避免把下一行当成同一行丢掉。
-- 区域框选工具条的调用未改（不传 obstacles）。
+## Changes
+- Added optional `obstacles` to `placeBar`; `Reader.measure` passes in boxes from `.pdf-line` / `.block` that lie above or below the selection. Because adjacent line boxes often overlap by ~2–3px, `outsideBodyRects` uses an 8px tolerance to avoid discarding the next line as part of the same line.
+- Region-selection toolbar calls are unchanged (no `obstacles` passed).
 
-## 验证
-- unit：`placeBar` 原有用例保持；新增盖住上方正文则下翻、远处正文不影响、下方正文不影响、下翻后出视口则夹住、下翻后仍压正文则往选区推开、只竖向重叠但横向错开的正文不触发翻面；`outsideBodyRects` 丢掉与选区同一竖向范围的盒子。
-- e2e：`pdf-embedded-fonts` 三击中段正文行（hydro-serif “uncertainty of depth…”），工具条不压下一段（“During the last decade…”）也不压选区上方的行；三击第 1 行仍在上方。
+## Verification
+- Unit: existing `placeBar` cases preserved; added cases for flipping below when covering body text above, distant body text having no effect, body text below having no effect, clamping when flipping below would exceed the viewport, shifting toward the selection when flipping below still overlaps body text, and vertically overlapping but horizontally disjoint body text not triggering a flip; `outsideBodyRects` discards boxes in the same vertical range as the selection.
+- E2E: in `pdf-embedded-fonts`, triple-clicking a mid-paragraph body line (`hydro-serif` "uncertainty of depth…") places the toolbar without covering either the next paragraph ("During the last decade…") or the line above the selection; triple-clicking line 1 keeps the toolbar above.

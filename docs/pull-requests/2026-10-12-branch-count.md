@@ -1,37 +1,37 @@
-# fix: 「⑂ n 个分支」只数不同的文字段，改问不重复计数（0.1.2 补丁）
+# fix: "⑂ n branches" counts only distinct text spans without double-counting edit & re-ask (0.1.2 patch)
 
-版本：不改版本号，不打 tag。基于 main（b1bb5a0，已包含 #46），之后又合入了 main 7bae92a（包含 #47 fork-sibling-extra.test.ts）。没有改表结构，也没有新增 IPC。
+Version: no version bump, no tag. Based on `main` (`b1bb5a0`, already includes #46), then merged `main` `7bae92a` (includes #47 `fork-sibling-extra.test.ts`). No schema changes and no new IPCs.
 
-## 问题
-#46 之后，从同一段文字改问时，新问题会复制原问题的分支来源。回答末尾的「⑂ n 个分支」chip 原来按分支来源的条数计数，所以同一段文字上的每次改问都会多算一个分支，下拉菜单里也会出现重复项。
+## Problem
+After #46, when editing & re-asking from the same text span, the new question copies the original question's branch origin. The "⑂ n branches" chip at the end of a response previously counted the number of branch origin rows, so each edit & re-ask on the same text span added another branch to the count and produced duplicate entries in the dropdown menu.
 
-## 修复（按架构设计师的方案）
-- **core 新增唯一的分组函数 `groupBySpan(origins)`**：「同一段文字」的判断标准只有这一处：来源回答、start、end、quote 四项都相同。返回结果按每组第一次出现的顺序排列。
-- **两处都调用它**：
-  - `siblingsOf`：判断追问分支里的问题之间是否平级。原来的四字段比较已删掉，改为调用 `groupBySpan`。
-  - `branchesFrom`：给 chip 用，现在返回按文字段分组的结果。`length` 就是 chip 上显示的数字，同一段文字下的多次改问只算一次。
-  - 另外，`branchCounts` 也改成按不同文字段计数，和 chip 保持一致。
-- **渲染进程**：chip 的数字和下拉菜单都直接用 `branchesFrom` 的结果，每段文字只显示一项，点击后进入这段文字下最新的一次提问，其他几次改问用「‹ n/m ›」切换。渲染进程里没有任何自己的比较逻辑。
+## Fix (per the Architect's design)
+- **Added a single grouping function `groupBySpan(origins)` in `core`**: There is now only one criterion for "same text span": source response, `start`, `end`, and `quote` all match. Results are returned in the order of each group's first occurrence.
+- **Both call sites use it**:
+  - `siblingsOf`: determines whether questions inside a follow-up branch are siblings. Removed the old four-field comparison and replaced it with `groupBySpan`.
+  - `branchesFrom`: used by the chip; now returns results grouped by text span. `length` is the number displayed on the chip, so multiple edit & re-asks on the same text span count only once.
+  - Additionally, updated `branchCounts` to count by distinct text spans to stay consistent with the chip.
+- **Renderer**: Both the chip count and dropdown menu directly use the results of `branchesFrom`. Each text span appears once; clicking it navigates to the latest question under that text span, while the other edit & re-asks are switched via "‹ n/m ›". The renderer contains no comparison logic of its own.
 
-## 同一个 PR 里的其他修改
-- **tasks:run 入口的类型校验**（tasks-ipc.ts:49 和 :72 的 bug）：原来不是字符串的 `siblingOf` 会被转成空串，而没有对话时只检查它是否为真，所以格式不对的 `siblingOf` 会被直接忽略，照样新建对话和消息。现在请求进来时先校验类型：
-  - 只要请求里有 `siblingOf` 这个键，它就必须是非空字符串（不超过 64 个字符），null 也会被拒绝。
-  - `parentId` 规则相同，但允许 null（表示新的第一条问题）。数字、空串、false、数组都会被拒绝。
-  - 不再先转成空串再判断真假。有没有 conversationId 都一样校验。被拒绝时什么都不写。
-- **界面**（UI 设计师）：
-  - 左栏「一起问（n）」按钮原来会被面板底部裁掉，现在下方留 12px 边距，按钮区不再被压缩，文字垂直居中。
-  - 「⑂ n 个分支」里的 ⑂ 原来依赖字体，Linux 默认字体没有这个字，会显示成方框。现在换成内联 SVG 图标（`IconBranch`），项目里只有这一处用到 ⑂。
+## Other changes in this PR
+- **Type validation at the `tasks:run` entry point** (bugs at `tasks-ipc.ts:49` and `:72`): previously, a non-string `siblingOf` was coerced to an empty string, and when there was no conversation it only checked truthiness, so a malformed `siblingOf` was silently ignored and a new conversation and message were created anyway. Incoming requests are now type-checked first:
+  - Whenever the `siblingOf` key is present in the request, it must be a non-empty string (at most 64 characters); `null` is also rejected.
+  - `parentId` follows the same rules, except `null` is allowed (indicating a new first question). Numbers, empty strings, `false`, and arrays are all rejected.
+  - No longer coerces to an empty string before checking truthiness. Validation is identical with or without `conversationId`. Nothing is written when rejected.
+- **UI** (UI Designer):
+  - The "Ask Together (n)" button in the left pane was previously clipped by the bottom of the panel; it now has a 12px bottom margin, the button area is no longer compressed, and the label is vertically centered.
+  - The `⑂` character in "⑂ n branches" previously relied on system fonts and rendered as a box on Linux where the default font lacks this glyph. Replaced it with an inline SVG icon (`IconBranch`); this was the only place in the project using `⑂`.
 
-## 截图
-![SVG 分支图标的 chip 和留出底部边距的「一起问」按钮](https://raw.githubusercontent.com/Sqhh99/Point/7d4dd86be3f599884875a2bcc2a4c92bf3708326/docs/assets/pr/2026-10-12-branch-count.png)
+## Screenshot
+![Chip with SVG branch icon and "Ask Together" button with bottom margin](https://raw.githubusercontent.com/Sqhh99/Point/7d4dd86be3f599884875a2bcc2a4c92bf3708326/docs/assets/pr/2026-10-12-branch-count.png)
 
-## 测试
-- #47 `fork-sibling-extra.test.ts` 里两条 `it.fails` 改成了普通 `it`：同一段文字问了 3 次、另有一段文字时，chip 显示 2 个分支；格式不对的 `siblingOf` 在没有对话时也会被拒绝，且什么都不写。
-- 新增 tasks:run 入口校验的测试：`siblingOf` 为数字、空串、null、对象或过长，`parentId` 为 0、空串、false 或数组时，不论有没有 conversationId 都会被拒绝，且什么都不写；`parentId: null` 仍然可以用。
-- e2e：chip 显示「1 个分支」并带 SVG 图标；「一起问」按钮距离标记区底部至少 12px，高度至少 28px，内容没有溢出。
-- core `tree.test.ts` 新增：
-  - 同一段文字问了 3 次只算 1 个；start、quote 或来源回答任一不同，都算不同的文字段。
-  - 分组内部按输入顺序排列。
-  - `branchCounts` 和 `branchesFrom` 的计数一致。
-  - 对每个分组里的每个问题检查：`siblingsOf` 返回的结果和 `groupBySpan` 的分组完全相同。
-- lint、typecheck 退出码都是 0。core 151 项通过；main 669 项通过、14 项跳过（其中 10 项是只在 Windows 上跑的 junction 用例）；build 通过；e2e 14 项通过、1 项跳过。
+## Testing
+- Converted two `it.fails` cases in #47 `fork-sibling-extra.test.ts` to regular `it`: when the same text span is asked 3 times alongside another text span, the chip shows 2 branches; a malformed `siblingOf` is also rejected when there is no conversation, writing nothing.
+- Added tests for `tasks:run` entry validation: when `siblingOf` is a number, empty string, `null`, object, or overly long, or `parentId` is `0`, empty string, `false`, or an array, it is rejected both with and without `conversationId`, writing nothing; `parentId: null` continues to work.
+- e2e: chip displays "1 branch" with an SVG icon; the "Ask Together" button has at least 12px clearance from the bottom of the Marks area, a height of at least 28px, and no overflowing content.
+- Added in `core` `tree.test.ts`:
+  - Asking 3 times on the same text span counts as 1; differing in any of `start`, `quote`, or source response counts as a distinct text span.
+  - Entries within each group preserve input order.
+  - `branchCounts` and `branchesFrom` produce matching counts.
+  - Checked for every question in every group: `siblingsOf` returns the exact same grouping as `groupBySpan`.
+- Both `lint` and `typecheck` exited with code 0. `core`: 151 passed; `main`: 669 passed, 14 skipped (10 of which are Windows-only junction cases); build passed; e2e: 14 passed, 1 skipped.

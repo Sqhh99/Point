@@ -1,38 +1,38 @@
-# 工作日志：同步团队职责为开发负责人与端到端交付
+# Work Log: Sync Team Roles to Development Lead and End-to-End Delivery
 
-- **日期：** 2026-11-17
-- **分支：** `docs/team-roles-restructure`（从 `main` 的 `bd3be891edac86a158b4c7071bdc44764fd03148` 拉出）
-- **执行者：** Grok Bot
-- **相关记录：** [PR 记录](../pull-requests/2026-11-17-team-roles-restructure.md)
+- **Date:** 2026-11-17
+- **Branch:** `docs/team-roles-restructure` (branched from `main` at `bd3be891edac86a158b4c7071bdc44764fd03148`)
+- **Assignee:** Grok Bot
+- **Related Records:** [PR Record](../pull-requests/2026-11-17-team-roles-restructure.md)
 
-## 1. 请求
-> 更新文档。使用 GitHub 命令行更新文档并提交 PR。
+## 1. Request
+> Update documentation. Use the GitHub CLI to update the documentation and submit a PR.
 
-把仓库里仍写旧串行分工的团队文档，同步为已生效的「1 名开发负责人 + 4 名端到端开发 + 1 名工程效能」，并开 PR，不自动合并。
+Sync team documentation in the repository that still describes the old serial division of labor to the active structure ("1 Development Lead + 4 End-to-End Developers + 1 Engineering Productivity"), and open a PR without auto-merging.
 
-## 2. 计划
-1. 核准确认仓库是 Sqhh99/Point（不是 ViewPoint），基于最新 `main` 建隔离工作区。
-2. 只改团队职责文档和直接冲突的索引，保留旧文件名。
-3. 按 project-records 写工作日志和 PR 记录。
-4. 做文档校验后一次 push，用 `gh pr create` 开普通 PR，不合并。
+## 2. Plan
+1. Verify the repository is `Sqhh99/Point` (not `ViewPoint`) and create an isolated workspace from the latest `main`.
+2. Modify only the team-role documentation and directly conflicting indexes while preserving legacy filenames.
+3. Write the Work Log and PR Record per `project-records`.
+4. After validating the docs, push once and open a regular PR via `gh pr create` without merging.
 
-## 3. 改动的文件
-| 文件 | 改动 | 对应的需求 |
-|------|------|------------|
-| `agents/bots/README.md` | 重写分工表和协作方式，删除强制串行交接，增加共同约束和旧文件名映射 | 让新职责成为仓库说明的权威来源 |
-| `agents/bots/architect.md` 等 6 个原岗位文件 | 在保留文件名的前提下改为新角色职责，并保留 2026-10-12 起的项目约束 | 旧链接仍可用，内容与已生效角色一致 |
-| `AGENTS.md` | 分工一节改为新团队结构，指向 `agents/bots/` | 避免根约定与新流程冲突 |
-| `agents/skills/project-records/SKILL.md` | 代码审查改由实际做独立审查的人撰写，不再默认由专职 PR评审员包办 | 记录规范与新审查方式一致 |
-| `docs/work-logs/2026-11-17-team-roles-restructure.md` | 本工作日志 | 必备记录 |
-| `docs/pull-requests/2026-11-17-team-roles-restructure.md` | PR 记录，同时作为 PR 正文 | 必备记录 |
+## 3. Modified Files
+| File | Change | Requirement |
+|------|--------|-------------|
+| `agents/bots/README.md` | Rewrote the role table and collaboration model, removed mandatory serial handoffs, and added shared constraints and legacy filename mappings | Make the new responsibilities the authoritative source in repo docs |
+| `agents/bots/architect.md` and the other 5 legacy role files | Updated to the new role responsibilities while keeping filenames intact and retaining project constraints from 2026-10-12 onward | Keep legacy links working while aligning content with active roles |
+| `AGENTS.md` | Updated the division-of-labor section to the new team structure pointing to `agents/bots/` | Avoid conflicts between root conventions and the new workflow |
+| `agents/skills/project-records/SKILL.md` | Updated Code Review authorship to whoever performs the independent review rather than defaulting to a dedicated PR Reviewer | Align record conventions with the new review workflow |
+| `docs/work-logs/2026-11-17-team-roles-restructure.md` | This work log | Required records |
+| `docs/pull-requests/2026-11-17-team-roles-restructure.md` | PR Record, also used as the PR body | Required records |
 
-## 4. 验证
-- 已核对远程 `Sqhh99/Point` 默认分支 `main`（`bd3be891edac86a158b4c7071bdc44764fd03148`），当时没有相关开放 PR。
-- 将做 `git diff --check`、确认 diff 仅含文档、抽查文档内相对链接。
-- 未运行 `pnpm lint`、`pnpm typecheck`、`pnpm test`、`pnpm e2e`，也未在 Windows/macOS 真机或应用内走流程：本次只改文档，不改业务代码、CI 或版本号。
-- 未触发发版，未改变现有监听 routine。
+## 4. Verification
+- Verified remote `Sqhh99/Point` default branch `main` (`bd3be891edac86a158b4c7071bdc44764fd03148`), with no related open PRs at the time.
+- Will run `git diff --check`, confirm the diff contains documentation only, and spot-check relative links inside the docs.
+- Did not run `pnpm lint`, `pnpm typecheck`, `pnpm test`, or `pnpm e2e`, and did not run workflows on physical Windows/macOS machines or inside the app: this change only edits documentation, not product code, CI, or version numbers.
+- Did not trigger a release or modify existing watcher routines.
 
-## 5. 遗留事项
-- 历史工作日志、PR 记录、代码审查，以及源码注释里对旧岗位名称的提及（例如「UI设计员 spec」）未改，以免改写历史或动到业务代码。
-- 本次不合并 PR。
-- 若还有仓库外的团队说明仍写旧流程，需要另行核对。
+## 5. Open Items
+- Historical work logs, PR records, code reviews, and source-code comments referencing old role titles (such as "UI Designer spec") were left untouched to avoid rewriting history or modifying product code.
+- This PR will not be merged here.
+- Any external team documentation outside the repository that still describes the old workflow needs to be checked separately.

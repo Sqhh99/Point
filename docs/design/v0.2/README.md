@@ -1,44 +1,44 @@
-# Point v0.2 设计稿
+# Point v0.2 Design Mockup
 
-![mockup](mockup.png) · 源文件 `mockup.html`（浏览器直接打开）
+![mockup](mockup.png) · Source file `mockup.html` (open directly in a browser)
 
-## 规范（唯一一套）
-- 颜色只用 `renderer/style.css` 现有变量，不新增色值；强调色只有 `--accent`。
-- 字体：界面 `--ui-font` 13px；阅读区与 AI 回答 `--read-font`（正文 16/1.85，对话 14/1.75）。
-- 间距 4/8/12/16/24；圆角 8px（小控件 6px，纸页 4px）；分割线 `--line` 1px，不用阴影分栏。
+## Specification (Single Unified Set)
+- Use only existing color variables in `renderer/style.css`; do not introduce new color values. The only accent color is `--accent`.
+- Typography: UI `--ui-font` 13px; reading pane and AI responses `--read-font` (document body 16/1.85, conversation 14/1.75).
+- Spacing 4/8/12/16/24; border radius 8px (small controls 6px, paper page 4px); dividers `--line` 1px, no drop shadows to separate columns.
 
-## 布局
-| 区域 | 尺寸 | 内容 |
+## Layout
+| Region | Dimensions | Content |
 |---|---|---|
-| 标题栏 | 36px，`--panel` | 左：工作区名 +「打开 ▾」（工作区 / 单个文件）；中：当前文件名；右：Windows 46×36 窗口按钮。mac 左侧留 78px 给红绿灯，不画按钮。整条可拖，按钮 `no-drag` |
-| 左栏 | 240px，可收起（`⌘\`） | 文件 / AI 笔记 / 标记 三组，组标题 11px 大写字距 |
-| 阅读区 | 自适应 | 40px 工具条（页码、缩放、⬚ 框选、⋯ 含导出）；纸页最大 720px 居中 |
-| 对话面板 | 400px，可拖 320–640 | 40px 面包屑 + 分支树按钮；消息流；输入框 |
-| 状态栏 | 24px | 当前模型、是否支持看图、保存状态 |
+| Title bar | 36px, `--panel` | Left: workspace name + "Open ▾" (Workspace / Single file); center: current filename; right: Windows 46×36 window buttons. On macOS, leave 78px on the left for traffic lights and do not draw window buttons. Entire bar is draggable; buttons are `no-drag`. |
+| Left sidebar | 240px, collapsible (`⌘\`) | Three groups: Files / AI Notes / Marks; group headers 11px uppercase with letter spacing. |
+| Reading pane | Flexible | 40px toolbar (page number, zoom, ⬚ Region Select, ⋯ including Export); paper page max-width 720px, centered. |
+| Chat panel | 400px, resizable 320–640 | 40px breadcrumb + branch tree button; message stream; input box. |
+| Status bar | 24px | Current model, vision support status, save status. |
 
-## 交互
-- **滑选文字**：松手 120ms 后浮动条出现在选区上方 8px（顶部放不下就翻到下方），按钮为「问 AI · 标记 · 解读」。在 AI 回答里选中时，按钮改为「追问分支 · 标记」。
-- **框选**：`⌘⇧S` / `Ctrl+Shift+S` 或工具条按钮；十字准星，1.5px 虚线 `--accent` 框，`Esc` 取消；松手弹同一个浮动条。模型不支持看图时按钮置灰，tooltip「当前模型不支持图片」。
-- **标记**：左栏每项 = 复选框 + 文字或 36×24 缩略图 + 页码；点击跳回原文（`Viewer.locate`）。勾选后底部按钮「一起问（n）」生效。
-- **分支**：回答里派生过分支的片段加 `--accent` 细下划线（offset 4px）；回答末尾 chip「⑂ n 个分支」，点击进入。面包屑每级可点；「分支树」弹出 320px 浮层，缩进树显示，当前节点高亮。
-- **AI 笔记**：md 在阅读区打开，排版与导入文件一致；导出仅在 ⋯ 菜单。
-- 深色模式沿用现有 dark 变量，无额外设计。
+## Interactions
+- **Text selection**: 120ms after mouse release, a floating bar appears 8px above the selection (flips below if there is not enough room at the top) with buttons "Ask AI · Mark · Explain". When selecting inside an AI response, the buttons change to "Follow-up branch · Mark".
+- **Region Select**: `⌘⇧S` / `Ctrl+Shift+S` or toolbar button; crosshair cursor, 1.5px dashed `--accent` box, `Esc` to cancel; releasing opens the same floating bar. Disabled/grayed out when the model does not support vision, with tooltip "Current model does not support images".
+- **Marks**: Each item in the left sidebar = checkbox + text or 36×24 thumbnail + page number; clicking jumps back to the source (`Viewer.locate`). Checking items enables the bottom "Ask Together (n)" button.
+- **Branches**: Spans in a response that have spawned branches get a thin `--accent` underline (4px offset); a chip "⑂ n branches" at the end of the response opens them on click. Every level of the breadcrumb is clickable; "Branch Tree" opens a 320px popover showing an indented tree with the current node highlighted.
+- **AI Notes**: Markdown opens in the reading pane with the same typography as imported documents; export is only in the ⋯ menu.
+- Dark mode reuses existing dark variables with no separate design.
 
-## 重新生成与平级回答（2026-10-12 补）
-- 回答底部的悬停操作「重新生成」会新增一条平级回答，不覆盖旧回答。
-- 同一位置有多条回答时，回答左下角显示切换器 `‹ 2/3 ›`：12px `--muted`，箭头按钮 20×20、圆角 6px，悬停 `--hover`；到头的箭头置灰。快捷键 `⌥←/⌥→`（Windows `Alt+←/→`）。
-- 默认显示最新一条；切换时只替换这条回答及其下方内容，面包屑同步，150ms 淡入，`prefers-reduced-motion` 时无动画。
-- 「⑂ n 个分支」chip 只统计当前显示的那条回答的分支。
+## Regenerate and Sibling Responses (Added 2026-10-12)
+- The hover action "Regenerate" at the bottom of a response adds a new sibling response without overwriting the previous one.
+- When multiple responses exist at the same position, a switcher `‹ 2/3 ›` appears at the bottom-left of the response: 12px `--muted`, 20×20 arrow buttons with 6px border radius and `--hover` on hover; arrows at either end are grayed out. Shortcuts: `⌥←/⌥→` (Windows `Alt+←/→`).
+- Shows the latest response by default; switching replaces only that response and the content below it, syncing the breadcrumb, with a 150ms fade-in (no animation under `prefers-reduced-motion`).
+- The "⑂ n branches" chip counts only branches belonging to the currently displayed response.
 
-## 空状态（未打开工作区或文件）
+## Empty State (No Workspace or File Open)
 
-- 阅读区居中，最大宽度 360px，垂直居中偏上（上移 8%）。
-- 顶部是 48px 的 Point 标记（`build/icon.png`），透明度 0.9。
-- 标题「打开一个工作区，或直接读一个文件」，16px，`--fg`；下方一行说明「支持 PDF、DOCX、XLSX、Markdown」，13px，`--muted`。
-- 两个按钮横排，间距 12px，高 32px，圆角 6px：
-  - 「打开工作区」：主按钮，`--accent` 底、白字，快捷键 `⌘O` / `Ctrl+O`。
-  - 「打开文件」：次按钮，1px `--border` 描边，`--fg` 字，快捷键 `⌘⇧O` / `Ctrl+Shift+O`。
-  - 快捷键以 12px `--muted` 显示在按钮下方。
-- 有最近打开记录时，按钮下方 24px 处列出最多 5 条「最近」，每行 28px，左侧文件类型图标，右侧 `--muted` 路径，悬停 `--hover` 底。
-- 支持把文件或文件夹直接拖进阅读区：拖入时整个阅读区显示 2px 虚线 `--accent` 边框和「松开即可打开」。
-- 左栏在空状态下只显示同样的两个按钮的紧凑版（图标 + 文字，高 28px），不显示空树。
+- Centered in the reading pane, max-width 360px, vertically centered slightly upward (shifted up 8%).
+- At the top, a 48px Point mark (`build/icon.png`) at 0.9 opacity.
+- Heading "Open a workspace, or read a file directly", 16px, `--fg`; subtitle line below "Supports PDF, DOCX, XLSX, Markdown", 13px, `--muted`.
+- Two buttons side by side, 12px gap, 32px height, 6px border radius:
+  - "Open Workspace": primary button, `--accent` fill, white text, shortcut `⌘O` / `Ctrl+O`.
+  - "Open File": secondary button, 1px `--border` outline, `--fg` text, shortcut `⌘⇧O` / `Ctrl+Shift+O`.
+  - Shortcuts are displayed below the buttons in 12px `--muted`.
+- When recent items exist, list up to 5 "Recent" entries 24px below the buttons; each row is 28px tall with a file-type icon on the left, `--muted` path on the right, and `--hover` background on hover.
+- Supports dragging files or folders directly into the reading pane: while dragging over, the entire reading pane displays a 2px dashed `--accent` border and "Drop to open".
+- In the empty state, the left sidebar shows only compact versions of the same two buttons (icon + text, 28px height) instead of an empty tree.

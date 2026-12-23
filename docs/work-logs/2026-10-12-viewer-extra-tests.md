@@ -1,71 +1,71 @@
-# 工作日志：为 #34（② 查看器、打开文件、Excel）补测试
+# Work Log: Add Extra Tests for #34 (② Viewers, Open File, Excel)
 
-- **日期：** 2026-10-12
-- **分支：** `test/viewer-extra`（从 `feat/viewers` 的 `24ec7f2` 拉出，#34 未合）
-- **执行者：** 测试员
-- **相关记录：** [PR 记录](../pull-requests/2026-10-12-viewer-extra-tests.md)、[#34 工作日志](./2026-10-12-viewers.md)
+- **Date:** 2026-10-12
+- **Branch:** `test/viewer-extra` (branched from `feat/viewers` at `24ec7f2`, #34 unmerged)
+- **Executor:** Tester
+- **Related Records:** [PR Record](../pull-requests/2026-10-12-viewer-extra-tests.md), [#34 Work Log](./2026-10-12-viewers.md)
 
-## 1. 请求
-给 #34 补测试：`resolveOpenTarget` 的各种路径、按序号打开最近记录、拖放时的 `will-navigate`、Excel/CSV、PDF/Word 的异常文件。不阻塞 #34。
+## 1. Request
+Add tests for #34: various paths for `resolveOpenTarget`, opening recent records by index, `will-navigate` on drag-and-drop, Excel/CSV, and malformed PDF/Word files. Do not block #34.
 
-## 2. 计划
-1. 读 `open-ipc.ts`、`recent.ts`、`xlsx.ts` 和已有的 `open.test.ts`、`xlsx.test.ts`。
-2. 新增 `packages/core/test/viewer-extra.test.ts` 和 `apps/desktop/test/main/open-extra.test.ts`。
-3. 真实 bug 标 `it.fails`，再临时改回 `it` 确认它确实因为这个 bug 失败。
+## 2. Plan
+1. Read `open-ipc.ts`, `recent.ts`, `xlsx.ts`, and the existing `open.test.ts` and `xlsx.test.ts`.
+2. Add `packages/core/test/viewer-extra.test.ts` and `apps/desktop/test/main/open-extra.test.ts`.
+3. Mark real bugs with `it.fails`, then temporarily switch them back to `it` to confirm they actually fail due to the bug.
 
-## 3. 改动的文件
-| 文件 | 改动 | 对应的需求 |
-|------|------|------------|
-| `packages/core/test/viewer-extra.test.ts` | 36 个用例（2 个 `it.fails`） | Excel/CSV/PDF/Word |
-| `apps/desktop/test/main/open-extra.test.ts` | 60 个用例（2 个 `it.fails`，其中 macOS 那条只在大小写不敏感的卷上跑） | 打开路径、最近记录、拖放 |
-| 本日志与 PR 记录 | 新增 | project-records |
+## 3. Modified Files
+| File | Changes | Requirement |
+|------|---------|-------------|
+| `packages/core/test/viewer-extra.test.ts` | 36 test cases (2 `it.fails`) | Excel/CSV/PDF/Word |
+| `apps/desktop/test/main/open-extra.test.ts` | 60 test cases (2 `it.fails`, of which the macOS one only runs on case-insensitive volumes) | Open paths, recent records, drag-and-drop |
+| This log and PR record | Added | project-records |
 
-## 4. 验证
-- `pnpm lint` 通过。`pnpm test` 通过：core 137；main 266，其中 262 通过、4 跳过。
-- 跳过的 4 个都由平台条件控制，CI 上会跑：2 个只在 win32 跑（盘符相对路径和混合分隔符、末尾的点和空格），2 个只在大小写不敏感的卷上跑（macOS、Windows）。Linux 本地不跑。软链接用例在不能建软链接的环境会整组跳过，但 CI 的 macOS 和 Windows runner 都能建。
-- 已确认会失败（临时把 `it.fails` 改回 `it`）：UTF-16 CSV 得到 `\uFFFD` 乱码；GBK CSV 得到 `\uFFFD` 乱码；序号过期时打开了 `r0.md`，期望的是 `r1.md`。macOS 上 scratch 大小写那条本地没法验证，看 CI。
-- **`pnpm typecheck` 失败，不是本 PR 引起的：** #34 自带的 `test/main/open.test.ts` 第 33、34、52、53、99 行有 TS18046 错误（`'r'/'recent' is of type 'unknown'`）。去掉本 PR 的文件后在 `24ec7f2` 上同样失败，#34 的 CI check 也是红的。本 PR 新增的文件没有类型错误。没有改 #34 的文件。
+## 4. Verification
+- `pnpm lint` passed. `pnpm test` passed: core 137; main 266, with 262 passed and 4 skipped.
+- All 4 skipped cases are gated by platform conditions and will run in CI: 2 run only on win32 (drive-relative paths with mixed separators, trailing dots and spaces), and 2 run only on case-insensitive volumes (macOS, Windows). They do not run locally on Linux. The symlink suite skips as a whole in environments that cannot create symlinks, but both macOS and Windows CI runners can create them.
+- Confirmed failures (by temporarily changing `it.fails` back to `it`): UTF-16 CSV produces `\uFFFD` garbled text; GBK CSV produces `\uFFFD` garbled text; stale index opens `r0.md` instead of the expected `r1.md`. The macOS scratch case-sensitivity test cannot be verified locally; will check CI.
+- **`pnpm typecheck` fails, not caused by this PR:** #34's own `test/main/open.test.ts` has TS18046 errors on lines 33, 34, 52, 53, and 99 (`'r'/'recent' is of type 'unknown'`). Removing this PR's files still fails identically at `24ec7f2`, and #34's CI check is also red. The files added in this PR have no type errors. Did not modify #34's files.
 
-## 5. 发现的 bug（未修）
-1. CSV 只按 UTF-8 解码（`packages/core/src/docs/xlsx.ts` 中 `TextDecoder("utf-8")`）：UTF-16 CSV（Excel 的“Unicode 文本”）和 GBK CSV（中文 Windows 上 Excel 默认的 CSV）都会乱码。
-2. 按序号打开最近记录时，序号指的是过滤掉不存在文件之后的列表（`apps/desktop/src/main/open-ipc.ts` 的 `openRecentAt`），每次调用都会重新过滤。菜单打开期间如果前面某一项被删，点第 i 项会打开另一个文件。
-3. （macOS，等 CI 确认）`resolveOpenTarget` 用的是 `realpathSync`（JS 实现），它保留调用方传入的大小写；而 darwin 上 `path.relative` 区分大小写，所以 `…/SCRATCH` 不会被识别成 scratch 目录。修法可以改用 `realpathSync.native`。
+## 5. Bugs Discovered (Unfixed)
+1. CSV is decoded as UTF-8 only (`TextDecoder("utf-8")` in `packages/core/src/docs/xlsx.ts`): both UTF-16 CSV (Excel's "Unicode Text") and GBK CSV (Excel's default CSV on Chinese Windows) turn into garbled text.
+2. When opening a recent record by index, the index refers to the list after filtering out non-existent files (`openRecentAt` in `apps/desktop/src/main/open-ipc.ts`), which re-filters on every call. If an earlier entry is deleted while the menu is open, clicking item `i` opens a different file.
+3. (macOS, pending CI confirmation) `resolveOpenTarget` uses `realpathSync` (the JS implementation), which preserves the casing passed by the caller; on darwin `path.relative` is case-sensitive, so `…/SCRATCH` is not recognized as the scratch directory. This can be fixed by switching to `realpathSync.native`.
 
-## 6. 追加：合入 #34 的 typecheck 修复（2026-10-12）
-- 用普通 merge commit 合入 `origin/feat/viewers`（包含 `6187aab`），没有 rebase，也没有 force-push。
-- 本地 Linux：lint、typecheck 通过；core 137；main 262 通过、4 跳过。
-- **CI run 38279933704：**
-  - check (windows-latest) 通过：core 137；main 263 通过、3 跳过（3 个只在 POSIX 上跑的用例）。
-  - check (macos-latest) 失败：main 263 通过、1 失败、2 跳过（2 个只在 win32 上跑的用例）。失败的是 #34 自带 `open.test.ts` 的「a dropped folder becomes the workspace…」：期望 `/var/...`，实际是 `/private/var/...`。
-  - 两个平台的 e2e、package 都没跑（check 失败）。
-  - macOS 上 scratch 大小写那条 `it.fails` 通过了，说明那条用例在 macOS 上确实失败，bug 3 在 macOS 上真实存在；Windows 上同一用例作为普通 `it` 通过。
+## 6. Addendum: Merged #34's typecheck Fix (2026-10-12)
+- Merged `origin/feat/viewers` (containing `6187aab`) via a normal merge commit—no rebase and no force-push.
+- Local Linux: lint and typecheck passed; core 137; main 262 passed, 4 skipped.
+- **CI run 38279933704:**
+  - check (windows-latest) passed: core 137; main 263 passed, 3 skipped (3 cases that run only on POSIX).
+  - check (macos-latest) failed: main 263 passed, 1 failed, 2 skipped (2 cases that run only on win32). The failing case is `"a dropped folder becomes the workspace…"` in #34's `open.test.ts`: expected `/var/...`, received `/private/var/...`.
+  - e2e and package did not run on either platform (check failed).
+  - The macOS scratch case-sensitivity `it.fails` passed, confirming that the test indeed fails on macOS and bug 3 is real on macOS; on Windows the same test passed as a regular `it`.
 
-## 7. 追加：#34 修复后把 it.fails 改回 it（2026-10-12）
-- 用普通 merge commit 合入 `origin/feat/viewers`（`614264c`：GBK/UTF-16 CSV、过期的最近记录序号、打开错误的提示文案；`ee902a6`：`realpathSync.native`，测试里 macOS 的 `/private/var`）。
-- 4 条 `it.fails` 全部改回普通 `it`，没有仍然失败的：
-  - CSV UTF-16LE、GBK：现在能正确解码。
-  - 序号过期：`openRecentAt(i, expected)` 现在要传入期望的路径；序号对不上时报「无效的最近记录」，不会打开别的文件。
-  - macOS 用不同大小写的 scratch 路径：现在会被拒绝（CI 上验证）。
-- 按新行为调整的断言：
-  - 所有 `openAt` 都带上期望的路径。
-  - 原来的「移走再移回能重新打开」改成：点击已被移走的条目，提示「找不到这个文件，可能已被移动或删除。」，并从最近列表移除。
-  - 新增：序号对、但期望的路径不对或没传时被拒绝。
-- 本地 Linux：`pnpm lint`、`pnpm typecheck` 通过；`pnpm test` 通过：core 138；main 269，其中 265 通过、4 个由平台条件跳过。本 PR 的两个文件：`viewer-extra` 36 个，`open-extra` 61 个。
-- **CI run 38280550300：**
-  - check (macos-latest) 通过：core 138；main 267 通过、2 跳过（2 个只在 win32 上跑的用例）。scratch 大小写那条改成普通 it 后在 macOS 上通过。
-  - check (windows-latest) 失败：main 20 失败、246 通过、3 跳过。20 个失败里 16 个是本 PR 的 `open-extra`，4 个是 #34 的 `open.test.ts`。原因相同：Windows runner 上 `tmpdir()` 返回 8.3 短路径（`RUNNER~1`），测试用 JS 版的 `realpathSync` 保留了短路径，而产品用 `.native` 返回长路径（`runneradmin`），路径比较和最近记录的期望路径都对不上。属于测试问题，不是产品 bug。
-  - 两个平台的 e2e、package 都没跑（check 失败）。
+## 7. Addendum: Reverted it.fails Back to it After #34 Fixes (2026-10-12)
+- Merged `origin/feat/viewers` via a normal merge commit (`614264c`: GBK/UTF-16 CSV, stale recent-record index, error prompt wording on open failure; `ee902a6`: `realpathSync.native`, `/private/var` on macOS in tests).
+- All 4 `it.fails` cases were converted back to regular `it`, with none remaining failing:
+  - CSV UTF-16LE and GBK: now decode correctly.
+  - Stale index: `openRecentAt(i, expected)` now requires passing the expected path; if the index does not match, it reports "Invalid recent record" instead of opening another file.
+  - Different-case scratch path on macOS: now rejected (verified in CI).
+- Assertions adjusted for the new behavior:
+  - All `openAt` calls now pass the expected path.
+  - The original "moving away and moving back allows reopening" case was changed to: clicking a moved item prompts "File not found; it may have been moved or deleted." and removes it from the recent list.
+  - Added: rejected when the index matches but the expected path is wrong or omitted.
+- Local Linux: `pnpm lint` and `pnpm typecheck` passed; `pnpm test` passed: core 138; main 269, with 265 passed and 4 skipped by platform conditions. This PR's two files: `viewer-extra` 36, `open-extra` 61.
+- **CI run 38280550300:**
+  - check (macos-latest) passed: core 138; main 267 passed, 2 skipped (2 cases that run only on win32). The scratch case-sensitivity test passed on macOS after being changed to a regular `it`.
+  - check (windows-latest) failed: main 20 failed, 246 passed, 3 skipped. Of the 20 failures, 16 were in this PR's `open-extra` and 4 were in #34's `open.test.ts`. Same cause: on the Windows runner `tmpdir()` returns an 8.3 short path (`RUNNER~1`), the tests used JS `realpathSync` which preserved the short path, while the product code used `.native` which returned the long path (`runneradmin`), causing path comparisons and expected recent-record paths to mismatch. This is a test issue, not a product bug.
+  - e2e and package did not run on either platform (check failed).
 
-## 8. 追加：测试临时目录改用 realpathSync.native（2026-10-12）
-- `open-extra.test.ts` 的 `tmp` 改为 `realpathSync.native(mkdtempSync(...))`。`viewer-extra.test.ts` 不创建临时目录，不用改。
-- 推送前 `feat/viewers` 没有新提交（仍是 `ee902a6`），所以 #34 的 `open.test.ts` 在 Windows 上预计还会因为短路径失败 4 个，需要 功能实现 修。
-- 本地 Linux：`pnpm lint`、`pnpm typecheck` 通过；`pnpm test` 通过：core 138；main 265 通过、4 跳过。
-- **CI run 38280997549（`4d10d75`）：**
-  - check (macos-latest) 通过：core 138；main 267 通过、2 跳过（只在 win32 上跑的用例）。
-  - check (windows-latest) 失败：本 PR 的 `viewer-extra` 36 个、`open-extra` 61 个（3 跳过，只在 POSIX 上跑的用例）全部通过；只有 #34 的 `open.test.ts` 有 4 个失败（8.3 短路径）。
-  - e2e、package 都没跑。
+## 8. Addendum: Switched Test Temp Directory to realpathSync.native (2026-10-12)
+- Updated `tmp` in `open-extra.test.ts` to `realpathSync.native(mkdtempSync(...))`. `viewer-extra.test.ts` does not create a temp directory, so no change needed.
+- Before pushing, `feat/viewers` had no new commits (still `ee902a6`), so #34's `open.test.ts` is expected to still have 4 short-path failures on Windows, which the Feature Implementer needs to fix.
+- Local Linux: `pnpm lint` and `pnpm typecheck` passed; `pnpm test` passed: core 138; main 265 passed, 4 skipped.
+- **CI run 38280997549 (`4d10d75`):**
+  - check (macos-latest) passed: core 138; main 267 passed, 2 skipped (cases that run only on win32).
+  - check (windows-latest) failed: all of this PR's `viewer-extra` (36) and `open-extra` (61, with 3 skipped as POSIX-only) passed; only #34's `open.test.ts` had 4 failures (8.3 short path).
+  - e2e and package did not run.
 
-## 9. 追加：合入 9615c0f（2026-10-12）
-- 用普通 merge commit 合入 `origin/feat/viewers`（`9615c0f`：#34 的 `open.test.ts` 临时目录也改用 `realpathSync.native`）。
-- 本地 Linux：`pnpm lint`、`pnpm typecheck` 通过；`pnpm test` 通过：core 138；main 265 通过、4 跳过（2 个只在 win32 上跑，2 个只在大小写不敏感的卷上跑）。
-- 这次推送会触发新的 CI run，等 Windows、macOS 两个平台的 check、e2e、package 结果。这一条在推送前写好，结果以 PR 页面上的 checks 为准。
+## 9. Addendum: Merged 9615c0f (2026-10-12)
+- Merged `origin/feat/viewers` via a normal merge commit (`9615c0f`: #34's `open.test.ts` temp directory also switched to `realpathSync.native`).
+- Local Linux: `pnpm lint` and `pnpm typecheck` passed; `pnpm test` passed: core 138; main 265 passed, 4 skipped (2 win32-only, 2 case-insensitive-volume-only).
+- This push will trigger a new CI run; awaiting Windows and macOS check, e2e, and package results. This entry was written before pushing; refer to the PR page checks for final results.

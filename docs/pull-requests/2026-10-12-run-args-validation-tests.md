@@ -1,46 +1,46 @@
-# 测试：tasks:run 参数类型校验（parentId / siblingOf）与 groupBySpan
+# Test: tasks:run Argument Type Validation (parentId / siblingOf) and groupBySpan
 
-日期：2026-10-12　分支：`test/run-args-validation` → `main`　基线：`a52febb`（包含 #48 413e936）
-相关记录：`docs/work-logs/2026-10-12-run-args-validation-tests.md`、#47
+Date: 2026-10-12 | Branch: `test/run-args-validation` → `main` | Base: `a52febb` (includes #48 `413e936`)
+Related records: `docs/work-logs/2026-10-12-run-args-validation-tests.md`, #47
 
-## 关联
-- #48：`tasks:run` 先做类型校验；新增共享的 `groupBySpan`。
-- #47 的两条 `it.fails` 已经被 #48 改成普通 `it`，现在都通过：
-  - `fork-sibling-extra.test.ts:93`（没有对话时，畸形的 siblingOf 被拒绝）。
-  - `fork-sibling-extra.test.ts:245`（「⑂ 2 个分支」）。
+## Context
+- #48: Validate argument types up front in `tasks:run`; added shared `groupBySpan`.
+- The two `it.fails` cases from #47 were converted to regular `it` tests in #48 and now both pass:
+  - `fork-sibling-extra.test.ts:93` (malformed `siblingOf` is rejected when there is no conversation).
+  - `fork-sibling-extra.test.ts:245` ("⑂ 2 branches").
 
-## 改了什么
-- 新增 `apps/desktop/test/main/run-args-validation.test.ts`，共 42 个用例。
-  - 每个拒绝用例都对比了 messages、branch_origin、conversations 三张表的行数，确认一行都没有写入。
-- **parentId**：
-  - 以下值不论带不带 `conversationId`，都报「无效的 parentId」：数字、0、空串、false、true、对象、数组、65 个字符的字符串。
-  - `null` 会新增一条首问。合法的 id 会接在对应消息下面。不传或传 `undefined` 时，等同于没有这个字段。
-- **siblingOf**：
-  - `null` 和上面那些畸形值，不论带不带 `conversationId`，都报「无效的 siblingOf」。
-  - 格式合法但没有对话时，报「对话不存在」，什么都不写。
-  - 合法的 siblingOf 会被接受。
-- **groupBySpan**（通过公开的 `branchCounts`、`branchesFrom`、`siblingsOf` 验证）：
-  - 同一段文字的多次改问合并成一组，三个函数给出的结果一致。
-  - source、start、end、quote 任意一项不同，都分成不同的组。
-  - id 或 quote 里含分隔符或引号，或者数字拼接后看起来一样，分组键都不会冲突。
-  - 输入为空、来源未知时，结果为 0。
+## What Changed
+- Added `apps/desktop/test/main/run-args-validation.test.ts` with 42 test cases.
+  - Every rejection case compares row counts across `messages`, `branch_origin`, and `conversations` to confirm zero rows were written.
+- **parentId**:
+  - The following values report "Invalid parentId" regardless of whether `conversationId` is provided: number, `0`, empty string, `false`, `true`, object, array, 65-character string.
+  - `null` creates a new root question. A valid ID attaches under the target message. Omitting it or passing `undefined` behaves identically to not having the field.
+- **siblingOf**:
+  - `null` and all the malformed values above report "Invalid siblingOf" regardless of whether `conversationId` is provided.
+  - A well-formed value with no conversation reports "Conversation does not exist" and writes nothing.
+  - A valid `siblingOf` is accepted.
+- **groupBySpan** (verified through the public `branchCounts`, `branchesFrom`, and `siblingsOf` functions):
+  - Multiple edit & re-ask calls on the same text span merge into one group, and all three functions return consistent results.
+  - Differing in any of `source`, `start`, `end`, or `quote` splits entries into separate groups.
+  - Delimiters or quotes inside `id` or `quote`, or numbers whose concatenation looks identical, never collide on group keys.
+  - Empty input or unknown source returns 0.
 
-## 发现的问题
-- 无。
+## Issues Found
+- None.
 
-## 改动类型
-- [x] 仅测试、文档、CI 或构建
+## Change Type
+- [x] Tests, docs, CI, or build only
 
-## 版本号
-- 不升版本
+## Version
+- No version bump
 
-## 如何测试
+## How Tested
 - [x] `pnpm lint`
 - [x] `pnpm typecheck`
-- [x] `pnpm test`：core 151 项通过；main 711 项通过、14 项跳过（Linux 本地；跳过的是原有用例，以及只在 Windows 上运行的联接用例）。
+- [x] `pnpm test`: core 151 passed; main 711 passed, 14 skipped (local Linux; skipped cases are pre-existing tests plus Windows-only junction tests).
 
-## 检查项
-- 没有改产品代码、版本号和 workflow。
+## Checklist
+- Did not modify product code, version number, or workflows.
 
-## AI 声明
-- 测试和本文档由 AI（测试员）编写。
+## AI Disclosure
+- Tests and this document were written by AI (Tester).

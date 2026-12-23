@@ -1,20 +1,20 @@
-# PR：更新 bot 名称和发版约束
+# PR: Update bot names and release constraints
 
-- **日期：** 2026-10-12 / **分支：** `docs/bots-update` → `main` / **基线 commit：** `282b7ac` / **相关记录：** [工作日志](../work-logs/2026-10-12-bots-update.md)
+- **Date:** 2026-10-12 / **Branch:** `docs/bots-update` → `main` / **Base commit:** `282b7ac` / **Related records:** [Work Log](../work-logs/2026-10-12-bots-update.md)
 
-## 改了什么
-- bot 文档改用现在的名字「PR评审员」「测试员」。
-- 运维发布的约束改为：本轮功能全部合进 main、两个平台 CI/CD 全绿后即可发版，不用再等用户逐步确认。
-- PR评审员 新增约束：CI 一绿就审、就合。
+## What changed
+- Updated bot docs to use the current names "PR Reviewer" and "Tester".
+- Updated Release Engineer's constraint: once all features for the current round are merged into `main` and CI/CD is green on both platforms, proceed with the release without waiting for step-by-step user confirmation.
+- Added a constraint for PR Reviewer: review and merge as soon as CI turns green.
 
-## 改动类型
-- [x] 仅文档、CI 或构建
+## Change type
+- [x] Docs, CI, or build only
 
-## 版本号
-不升版本（仅文档）。
+## Version
+No version bump (docs only).
 
-## 如何测试
-- [ ] 两个平台 CI 全绿：等 CI 跑完；本地没跑，只改 Markdown
+## How tested
+- [ ] Green CI on both platforms: waiting for CI to finish; not run locally, only Markdown changed
 
-## 检查项
-- [x] AI 声明：全部由架构设计师生成，约束原文取自用户 2026-10-12 的群聊消息
+## Checklist
+- [x] AI disclosure: generated entirely by the Architect; original constraint wording taken from the user's 2026-10-12 group chat message

@@ -1,15 +1,15 @@
-# fix(pdf): 行首 0–8px 按下再拖出应能起选
+# fix(pdf): pressing within 0–8px of a line start and dragging should start selection
 
-#81 Priority 2。不改版本号。工具条位置和拖过文档末尾不在本 PR。
+#81 Priority 2. No version bump. Toolbar positioning and dragging past the end of the document are out of scope for this PR.
 
-## 行为
-- 在一行正文左缘起 0–8px 内按下再向右拖，应从该行起选（单栏、双栏左/右栏；100% 与 125%）。
-- 页边空白单击仍清掉选区和工具条。不把行的命中区扩到页边：只有指针落在行盒左缘 0–8px 内时才介入 Chromium 的起选。
+## Behavior
+- Pressing within 0–8px of the left edge of a body text line and dragging right should start selecting from that line (single-column, two-column left/right columns; 100% and 125%).
+- Clicking in the page margin still clears the selection and toolbar. Do not expand the line hit area into the margin: only intervene in Chromium's selection start when the pointer lands within 0–8px of the left edge of the line box.
 
-## 改动
-- `PdfView.tsx`：记录落在行首 8px 内的普通左键按下点；若随后几次 `pointermove` 后选区仍无文本（卡在 caret 边界），用 `setBaseAndExtent` 从按下点选到指针处，之后交给 Chromium 继续延伸。
-- 不改 `placeBar`、`keepEndInLayer`。
+## Changes
+- `PdfView.tsx`: Record plain left-button pointerdown points that fall within 8px of the start of a line; if the selection still has no text after several subsequent `pointermove` events (stuck at a caret boundary), use `setBaseAndExtent` to select from the pointerdown point to the current pointer position, then let Chromium continue extending it.
+- Do not change `placeBar` or `keepEndInLayer`.
 
-## 验证
-- e2e：`pdf-embedded-fonts` 按 #81 矩阵（hydro-times-std L2/L6，hydro-2col L2/L7/R2/R7，dx 0/2/4/5/6/8，100% 与 125%）无死点；在行首左侧 12px 单击仍清选区并收起工具条。
-- 真机：浅色+深色各一组行首 0–8px 拖选出选的 before/after；页边单击仍清选区。
+## Verification
+- e2e: `pdf-embedded-fonts` has no dead spots across the #81 matrix (hydro-times-std L2/L6, hydro-2col L2/L7/R2/R7, dx 0/2/4/5/6/8, 100% and 125%); clicking 12px to the left of a line start still clears the selection and hides the toolbar.
+- Real device: before/after screenshots for light and dark themes showing 0–8px line-start drag selection working; margin clicks still clear the selection.

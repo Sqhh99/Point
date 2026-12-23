@@ -1,57 +1,57 @@
-# fix(reader): 框选松手保留虚线框，点击标记跳回并用 SelectionOverlay 高亮
+# fix(reader): Keep dashed box after Region Select mouse-up; jump to mark and highlight with SelectionOverlay on click
 
-v0.2.2 批次，问题 (e)。不改版本号。
+v0.2.2 batch, Issue (e). Version number unchanged.
 
-## 问题
-1. 框选松手后虚线框立刻消失，只剩浮动条，看不出选了哪一块。
-2. 左栏点击区域标记时，`onLocateMark` 只给文字锚点传 `page`，区域标记即使有页码也不跳转；区域锚点也没有页坐标，无法画回原框。
+## Issues
+1. After releasing the mouse during Region Select, the dashed box disappeared immediately, leaving only the floating bar with no visual indication of what was selected.
+2. When clicking a region mark in the left sidebar, `onLocateMark` only passed `page` for text anchors, so region marks did not jump even when they had a page number; region anchors also lacked page coordinates and could not redraw the original box.
 
-## 修复
-### 数据（方案 2，架构设计师）
-`RegionAnchor` 新增可选 `rects?: PageRect[]`（语义与文字锚点相同：100% 缩放、页左上角原点的 CSS px）。`parseAnchor` 复用现有 `parseRects`。`width`/`height` 仍是 PNG 像素。不改 `Mark` 顶层、不新增 kind、不回填旧标记。
+## Fixes
+### Data (Option 2, System Architect)
+Added optional `rects?: PageRect[]` to `RegionAnchor` (same semantics as text anchors: CSS px at 100% zoom with origin at the page top-left). `parseAnchor` reuses the existing `parseRects`. `width`/`height` remain PNG pixels. Top-level `Mark` is unchanged, no new `kind` is added, and old marks are not backfilled.
 
-### SelectionOverlay（单一组件）
-`mode: "pending" | "confirm"`，每个 rect 各画一块，`pointer-events: none`。
+### SelectionOverlay (single component)
+`mode: "pending" | "confirm"`, rendering one box per rect with `pointer-events: none`.
 
-| mode | 用途 | 样式 |
+| mode | Purpose | Style |
 |---|---|---|
-| `pending` | 拖选中 / 松手待操作 | 1.5px dashed `var(--accent)`，圆角 2px；填充 `color-mix(--accent 12%)`（fallback `rgba(47,111,235,0.12)`） |
-| `confirm` | 点击标记后 | 无虚线；实心 `--accent` 约 25%；180ms 淡入 → 保留约 1.2s → 180ms 淡出；`prefers-reduced-motion: reduce` 时无动画 |
+| `pending` | While dragging / after release awaiting action | 1.5px dashed `var(--accent)`, 2px border radius; fill `color-mix(--accent 12%)` (fallback `rgba(47,111,235,0.12)`) |
+| `confirm` | After clicking a mark | No dashed border; solid `--accent` at ~25%; 180ms fade-in → hold ~1.2s → 180ms fade-out; no animation under `prefers-reduced-motion: reduce` |
 
-会话态（不入库）：PDF 用 `{ mode, page, rects }` 画在页内；非 PDF 用 scroller 内容坐标的 local rects。浮层在则 pending 框在；Esc / 点别处 / 新选区清除；「问 AI」保留到消息发出（或移除缩略图）。
+Session state (not persisted): PDF renders `{ mode, page, rects }` inside the page; non-PDF uses local rects in scroller content coordinates. The `pending` box remains visible while the popover is open and clears on Esc / clicking elsewhere / starting a new selection; for "Ask AI", it persists until the message is sent (or the thumbnail is removed).
 
-### 点击标记
-- 新区域标记：捕获时写 `page + rects`（至少一个）。点击 → 跳该页，`confirm` 画选区；目标尽量视口中部，上下至少留 48px。
-- 旧区域标记（无 rects）：只按 `page`/`blockId` 跳，不画精确框，不整页闪。
-- 文字标记：有 `rects` 就 `confirm`；没有就沿用 quote/page + `.located`。跳转不再只认 `kind === "text"`。
+### Clicking a Mark
+- New region marks: record `page + rects` (at least one) on capture. Clicking jumps to that page and draws the selection in `confirm` mode; scrolls the target toward the middle of the viewport with at least 48px padding above and below.
+- Old region marks (without `rects`): jump only by `page`/`blockId`, without drawing a precise box or flashing the whole page.
+- Text marks: show `confirm` if `rects` exist; otherwise fall back to `quote`/`page` + `.located`. Jumping is no longer restricted to `kind === "text"`.
 
-### 框选按钮
-`aria-pressed`；按下时浅强调色背景；高度 ≥ 32px。
+### Region Select Button
+`aria-pressed`; light accent background when pressed; height ≥ 32px.
 
-## 截图（提交 `a8aef8b961e013bd0d61d5d5c7c52ea9e394c316`）
-松手后虚线仍在（浅 / 暗）：
+## Screenshots (commit `a8aef8b961e013bd0d61d5d5c7c52ea9e394c316`)
+Dashed box persists after mouse-up (light / dark):
 
 ![](https://raw.githubusercontent.com/Sqhh99/Point/a8aef8b961e013bd0d61d5d5c7c52ea9e394c316/docs/assets/pr/2026-10-21-region-pending.png)
 
 ![](https://raw.githubusercontent.com/Sqhh99/Point/a8aef8b961e013bd0d61d5d5c7c52ea9e394c316/docs/assets/pr/2026-10-21-region-pending-dark.png)
 
-点击区域标记落到原框（浅 / 暗）：
+Clicking a region mark lands on the original box (light / dark):
 
 ![](https://raw.githubusercontent.com/Sqhh99/Point/a8aef8b961e013bd0d61d5d5c7c52ea9e394c316/docs/assets/pr/2026-10-21-region-confirm.png)
 
 ![](https://raw.githubusercontent.com/Sqhh99/Point/a8aef8b961e013bd0d61d5d5c7c52ea9e394c316/docs/assets/pr/2026-10-21-region-confirm-dark.png)
 
-点击文字标记高亮（浅 / 暗）：
+Clicking a text mark highlights it (light / dark):
 
 ![](https://raw.githubusercontent.com/Sqhh99/Point/a8aef8b961e013bd0d61d5d5c7c52ea9e394c316/docs/assets/pr/2026-10-21-text-confirm.png)
 
 ![](https://raw.githubusercontent.com/Sqhh99/Point/a8aef8b961e013bd0d61d5d5c7c52ea9e394c316/docs/assets/pr/2026-10-21-text-confirm-dark.png)
 
-## 测试计划
-- [x] core：`RegionAnchor` 带 rects 往返；旧区域锚点无 rects 仍解析；非法 rects 拒绝
-- [x] marks / marks-extra：区域 rects 入库与读出
-- [x] e2e `region-selection.spec.ts`：pending 虚线、标记后 confirm、文字标记 confirm、框选按钮高度与 `aria-pressed`
-- [x] smoke：Markdown 上框选后也有 `selection-overlay`；问 AI 后保留到移除缩略图
-- [x] 全部 e2e 45 项通过；test:main 782 项通过；typecheck / lint 通过
-- [x] `pnpm install --frozen-lockfile`（pnpm 10.34.6）
-- [ ] 六项 CI 全绿
+## Test Plan
+- [x] core: `RegionAnchor` round-trip with `rects`; legacy region anchors without `rects` still parse; invalid `rects` rejected
+- [x] marks / marks-extra: region `rects` persistence and retrieval
+- [x] e2e `region-selection.spec.ts`: `pending` dashed box, `confirm` after marking, text mark `confirm`, Region Select button height and `aria-pressed`
+- [x] smoke: Region Select on Markdown also shows `selection-overlay`; after Ask AI it persists until the thumbnail is removed
+- [x] All 45 e2e tests passed; 782 `test:main` tests passed; typecheck / lint passed
+- [x] `pnpm install --frozen-lockfile` (pnpm 10.34.6)
+- [ ] All 6 CI checks green

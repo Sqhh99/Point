@@ -1,15 +1,15 @@
-# 2026-10-21 看图报错 id、状态栏 tooltip、未配置设置页、对话 h3（fix/model-id-text-h3）
+# 2026-10-21 Vision Error Model ID, Status Bar Tooltip, Unconfigured Settings Page, and Chat h3 (fix/model-id-text-h3)
 
-- 从 main cc868dd（#70 合入后）起分支。
-- 看图报错：`vision-text.ts` 被 main（`vision.ts`）和 renderer（`AIPanel.tsx`）共用。renderer 不能引入 core 的整个入口，所以示例 id 写成字面量，再用单测对照 `PROVIDER_CONFIGS` 检查。
-- tooltip：「DeepSeek」来自 main 的 `providerName`（预设的 label）。自定义端点就是改了 Base URL 的预设服务，所以在 main 里按 `customEndpoint()` 把 `providerName` 置空，StatusBar 用 `modelTooltip` 决定是否加前缀。没有新增状态字段。
-- 未配置设置页：原因是表单直接用 `cfg.model`，而没有 Key 时 main 返回的是预设的 defaultModel，看图行也跟着显示「支持」。只改 renderer 的初始值和显示，main 的保存语义不变。按 UI设计员的规格：占位文字、看图开关默认关加说明、模型为空时保存不可点。保存同时保存 Key，所以首次配置要先填模型 id，已在 PR 记录里说明。
-- 本地 API Key e2e 用例在没有系统加密时走拒绝路径，也要点保存，所以在该用例里先填模型 id。
-- h3：只加 `margin: 12px 0 4px`；`.markdown > :first-child`（0,2,0）优先级高于 `.markdown h3`（0,1,1），开头的 h3 上边距仍为 0。为截图和计算样式断言加了 fake LLM 的 H3-PROBE 回答。
-- 本地 gnome-keyring 会弹出 gcr 解锁提示导致挂起，所以 e2e 在没有 keyring 的情况下运行；需要系统加密的 6 项本地跳过，由 CI（macOS、Windows）覆盖。
-- 新截图写到 `test-results/screenshots/`，CI 会无条件上传这个目录。状态栏 tooltip 的截图需要保存 Key，取自 CI 产物。
-- 跟进（UI设计员裁定，保留「先填模型 id 才能保存」的流程）：
-  - 字段下常驻提示「请先填写模型 id」。提示放在 label 里会让输入框的可访问名变成「模型 请先填写模型 id」，`getByLabel("模型", { exact: true })` 就找不到了，所以输入框加了 `aria-label="模型"`，再用 `aria-describedby` 关联提示。
-  - 「保存」改为 `aria-disabled`，点击时把焦点移到模型字段；Enter 在设置页的输入框里做同样的事。Playwright 的 `toBeEnabled` 把 aria-disabled 当作禁用，所以 e2e 读取原生 `disabled` 属性，点击用 `force`（只跳过可操作性检查，仍是真实鼠标点击）。
-  - 第一次改 CSS 时用字符串替换，把 `.tool-button:disabled` 也改了，和 #69 冲突；处理冲突时按 d00488d 的 style.css 重新只加了两条规则，#69 的工具栏样式没有动。
-  - 自定义端点原来也会列出 deepseek 的 datalist 候选（`preset.models` 不分端点）。现在只在预设端点列当前服务的 id，自定义端点不渲染 datalist。
+- Branched from `main` `cc868dd` (after #70 was merged).
+- Vision error message: `vision-text.ts` is shared between main (`vision.ts`) and renderer (`AIPanel.tsx`). Since renderer cannot import the entire `core` entry point, example ids are written as literals and checked against `PROVIDER_CONFIGS` via unit tests.
+- Tooltip: "DeepSeek" came from main's `providerName` (the preset's `label`). A custom endpoint is a preset provider with a modified Base URL, so main now clears `providerName` based on `customEndpoint()`, and `StatusBar` uses `modelTooltip` to decide whether to prepend the prefix. No new state field was added.
+- Unconfigured settings page: the cause was that the form used `cfg.model` directly, while main returned the preset's `defaultModel` when no key was configured, causing the vision row to also display "Supported". Only changed the renderer's initial values and display; main's save semantics remain unchanged. Per the UI Designer's spec: placeholder text, vision toggle off by default with an explanation, and Save disabled when the model is empty. Because Save also persists the API key, first-time setup requires entering a model id first—noted in the PR Record.
+- The local API Key e2e test takes the rejection path when OS encryption is unavailable and still clicks Save, so that test now fills in a model id first.
+- `h3`: added only `margin: 12px 0 4px`; `.markdown > :first-child` (0,2,0) has higher specificity than `.markdown h3` (0,1,1), so a leading `h3` still has top margin 0. Added an `H3-PROBE` fake LLM response for screenshots and computed-style assertions.
+- Local gnome-keyring pops up a gcr unlock prompt that hangs the run, so e2e was run without a keyring; the 6 tests requiring OS encryption are skipped locally and covered by CI (macOS, Windows).
+- New screenshots are written to `test-results/screenshots/`, which CI uploads unconditionally. The status bar tooltip screenshot requires saving a key and was taken from CI artifacts.
+- Follow-up (UI Designer decision: keep the "must enter model id before saving" flow):
+  - Added a persistent hint below the field: "Please enter a model id first". Putting the hint inside `<label>` would turn the input's accessible name into "Model Please enter a model id first", breaking `getByLabel("Model", { exact: true })`, so the input now has `aria-label="Model"` and links the hint via `aria-describedby`.
+  - Changed "Save" to use `aria-disabled`; clicking it moves focus to the model field, and pressing Enter inside settings inputs does the same. Playwright's `toBeEnabled` treats `aria-disabled` as disabled, so the e2e test checks the native `disabled` attribute and clicks with `force` (which only bypasses actionability checks while still performing a real mouse click).
+  - The first CSS edit used string replacement and accidentally modified `.tool-button:disabled`, conflicting with #69; when resolving the conflict, re-applied only the two intended rules onto `style.css` from `d00488d`, leaving #69's toolbar styles untouched.
+  - Custom endpoints previously still listed DeepSeek's `datalist` suggestions (`preset.models` did not distinguish endpoints). Now `datalist` only lists ids for the current preset provider and is omitted for custom endpoints.

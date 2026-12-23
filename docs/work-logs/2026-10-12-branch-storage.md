@@ -1,46 +1,46 @@
-# 工作日志：分支对话的数据存储（⑤）
+# Work Log: Branch Conversation Data Storage (⑤)
 
-- **日期：** 2026-10-12
-- **分支：** `feat/branch-storage`（从 `main` 的 `282b7ac` 拉出）
-- **执行者：** 功能实现
-- **相关记录：** [PR 记录](../pull-requests/2026-10-12-branch-storage.md)
+- **Date:** 2026-10-12
+- **Branch:** `feat/branch-storage` (branched from `main` at `282b7ac`)
+- **Executor:** Feature Implementer
+- **Related Records:** [PR Record](../pull-requests/2026-10-12-branch-storage.md)
 
-## 1. 请求
-> 需要单独的对话面板。对模型的回答可以再选中一段继续追问，这时候派生出一个分支对话：主对话可以有很多分支，分支也可以再派生子分支，对话记录保存在本地。
+## 1. Request
+> Needs a dedicated conversation panel. Users should be able to select a passage from the model's reply to ask a follow-up question, creating a branch conversation: the main conversation can have many branches, branches can spawn sub-branches, and conversation history is saved locally.
 
-这一项只做存储和纯函数，不做界面（界面在 ⑥）。表结构按架构设计师在群里定的 `002`。
+This item implements only storage and pure functions, without UI (UI is in ⑥). The schema follows `002` defined by the Architect in the group chat.
 
-## 2. 计划
-1. 写 `002_branches`：`messages` 加 `parent_id`（可空，带索引）和 `parts_json`；旧消息在同一段对话里按 `created_at` 加 `id` 串成一条链；新建 `branch_origin` 表。
-2. 在 `core/conversations/tree.ts` 写纯函数：从根到当前节点的路径、主线末端、面包屑、分支树、分支数，还有 span 校验和按 `quote` 重新定位。
-3. main 进程的 `conversations.ts` 加 `createBranch`、`threadOf`、`getTree`、`getOrigins`。`historyFor` 和 `dropTrailingAssistant` 改成只走当前线程，现有调用不传 leaf 时走主线，行为和原来一样。
-4. 写单元测试和集成测试。
+## 2. Plan
+1. Write `002_branches`: add `parent_id` (nullable, indexed) and `parts_json` to `messages`; chain existing messages within the same conversation by `created_at` and `id`; create the `branch_origin` table.
+2. Write pure functions in `core/conversations/tree.ts`: root-to-current path, main thread tip, breadcrumbs, branch tree, branch counts, plus span validation and relocation by `quote`.
+3. Add `createBranch`, `threadOf`, `getTree`, and `getOrigins` in main-process `conversations.ts`. Update `historyFor` and `dropTrailingAssistant` to traverse only the current thread; existing callers that omit a leaf follow the main thread, preserving previous behavior.
+4. Write unit tests and integration tests.
 
-## 3. 改动的文件
-| 文件 | 改动 | 对应的需求 |
+## 3. Modified Files
+| File | Change | Corresponding Requirement |
 |---|---|---|
-| `packages/core/src/db/migrations/002_branches.ts` | 新迁移 | 对话树要能存在本地，旧对话要能升级上来 |
-| `packages/core/src/db/migrate.ts` | 把 `002` 加进 `MIGRATIONS` | 同上 |
-| `packages/core/src/conversations/tree.ts` | 新的纯函数 | 上下文只走当前分支；面包屑和分支树 |
-| `packages/core/src/index.ts` | 导出 | |
-| `apps/desktop/src/main/conversations.ts` | 新增分支相关的读写接口，`addMessage` 支持 `parentId` | 分支和子分支 |
-| `apps/desktop/src/shared/ipc.ts` | `StoredMessage` 加 `parentId` | 渲染进程以后要用它画树 |
-| `packages/core/test/tree.test.ts`、`apps/desktop/test/main/branches.test.ts` | 新测试 | 存储必须带测试（PR评审员 的门禁） |
-| `apps/desktop/test/main/migrate*.test.ts` | 表名期望里补上 `branch_origin`；失败迁移用例改用新列名，避免和 `002` 撞名 | 迁移已经到 v2 |
+| `packages/core/src/db/migrations/002_branches.ts` | New migration | Conversation trees must be stored locally, and old conversations must upgrade cleanly |
+| `packages/core/src/db/migrate.ts` | Add `002` to `MIGRATIONS` | Same as above |
+| `packages/core/src/conversations/tree.ts` | New pure functions | Context follows only the current branch; breadcrumbs and branch tree |
+| `packages/core/src/index.ts` | Exports | |
+| `apps/desktop/src/main/conversations.ts` | Added branch read/write APIs; `addMessage` supports `parentId` | Branches and sub-branches |
+| `apps/desktop/src/shared/ipc.ts` | Added `parentId` to `StoredMessage` | Renderer will use this to render the tree later |
+| `packages/core/test/tree.test.ts`, `apps/desktop/test/main/branches.test.ts` | New tests | Storage must include tests (PR Reviewer gate) |
+| `apps/desktop/test/main/migrate*.test.ts` | Added `branch_origin` to expected table names; changed failing-migration test to use a new column name to avoid colliding with `002` | Migrations are now at v2 |
 
-## 4. 验证
-- `pnpm test`：core 91 个、main 50 个，全部通过。
-- `pnpm typecheck`、`pnpm lint`：通过。
-- 两个平台的 CI：开 PR 之后才跑，结果写在 PR 里。
-- 没有在真实界面上跑过，因为这个 PR 没有界面。
+## 4. Verification
+- `pnpm test`: 91 core tests and 50 main tests, all passed.
+- `pnpm typecheck`, `pnpm lint`: passed.
+- CI on both platforms: runs after opening the PR; results are recorded in the PR.
+- Not tested in the live UI, as this PR has no UI.
 
-## 5. 遗留事项
-- 还没有接 IPC 和界面，⑥ 再接。
-- `parts_json` 列已经建好，但还没人写它，等 ③ 截图功能来写。
-- 重新生成一条回答时，会删掉旧回答，从它派生出的分支也会跟着级联删除。⑥ 做界面时要先提示用户，或者改成保留旧回答。
+## 5. Remaining Items
+- IPC and UI are not wired yet; will be wired in ⑥.
+- The `parts_json` column is created, but nothing writes to it yet; waiting for ③ screenshot capture to write to it.
+- Regenerating a reply deletes the old reply and cascade-deletes any branches derived from it. When building the UI in ⑥, either prompt the user first or switch to keeping the old reply.
 
-## 评审后修复
+## Post-Review Fixes
 
-- 迁移 `002` 在时间戳相同时改按 `rowid` 排序，与 v0.1.0 的显示顺序（`created_at, rowid`）一致；此前按随机 UUID `id` 排序会打乱同一毫秒内的轮次。
-- `spanMatches` 拒绝起点或终点落在代理对中间的范围，避免把半个 emoji 存成引用。
-- `branches-extra.test.ts` 中对应的两处 `it.fails` 改回 `it`；“重新生成删除派生分支”仍保留 `it.fails`，留到 ⑥。
+- Updated migration `002` to order by `rowid` when timestamps are equal, matching v0.1.0's display order (`created_at, rowid`); sorting by random UUID `id` previously scrambled turns written within the same millisecond.
+- Updated `spanMatches` to reject ranges whose start or end falls in the middle of a surrogate pair, preventing half an emoji from being stored as a quote reference.
+- Changed the two corresponding `it.fails` cases in `branches-extra.test.ts` back to `it`; "regeneration deletes derived branches" remains `it.fails` and is deferred to ⑥.

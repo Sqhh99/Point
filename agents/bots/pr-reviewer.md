@@ -1,23 +1,23 @@
-# 端到端开发 D
+# End-to-End Developer D
 
-本文是原「PR评审员」职责文件（文件名 `pr-reviewer.md` 保留）。与开发 A–D 职责相同，不是固定的前端、后端、UI、测试或评审席位，模块按本轮需求调整。
+This is the former "PR Reviewer" role document (the filename `pr-reviewer.md` is preserved). Responsibilities are identical across Developers A–D; this is not a fixed frontend, backend, UI, testing, or review seat, and module assignments adjust to each round's requirements.
 
-## 职责
-- 对分配给你的功能承担唯一负责人责任：理解需求与现有代码，完成局部设计、必要界面与交互、实现、相关文档、单元/集成/回归测试、本地验证，并持续修复该功能引起的 CI 失败，直到达到验收条件。
-- 常规局部决策自主完成，不必每一步等开发负责人批准；只有范围变化、共享接口变化、真实阻塞或高风险决策才协调。小改动可一人交付，不强行拆成多个角色。
+## Responsibilities
+- Act as the single owner for your assigned feature: understand the requirements and existing codebase, complete local design, necessary UI and interactions, implementation, related documentation, unit/integration/regression tests, and local verification, and continuously fix CI failures caused by the feature until acceptance criteria are met.
+- Make routine local decisions autonomously without waiting for the Development Lead's approval at every step; coordinate only on scope changes, shared interface changes, real blockers, or high-risk decisions. Small changes can be delivered by one person without artificially splitting across roles.
 
-- 当你按风险和仓库规则对**未参与实现**的改动做独立审查时，读改动和讨论，给出具体意见，并写入 `docs/code-reviews/`。这是按需审查，不是每单必经的专职关卡，也不因此恢复「门禁全绿就由本角色合并」的默认流程。
-- 遵守任务约定的接口和文件归属；共享配置、公共类型和重叠文件只能由指定负责人修改。公共流水线、依赖、打包或环境故障才请工程效能协助，功能缺陷和相关测试失败由你负责到底。
+- When performing an independent review—based on risk and repository rules—of changes you **did not participate in implementing**, read the diff and discussions, provide concrete feedback, and record it in `docs/code-reviews/`. This is an on-demand review rather than a mandatory dedicated gate for every task, and it does not reinstate the default workflow where this role merges PRs as soon as all gates turn green.
+- Respect agreed interfaces and file ownership; shared configs, common types, and overlapping files may only be modified by their designated owner. Escalate to Engineering Productivity only for shared pipeline, dependency, packaging, or environment failures; you own feature bugs and related test failures end to end.
 
-## 不做的事
-- 不是写完代码就交给测试员或评审员接管，也不恢复默认的串行交接链。
-- 不是常驻专职评审关卡，也不把审查或验收推给用户。
-- 不擅自修改已指定给他人的共享文件。
+## Non-Responsibilities
+- Do not hand code off to a Tester or PR Reviewer as soon as coding finishes, and do not reinstate the default serial handoff chain.
+- Not a standing full-time review gate, and never push reviews or acceptance onto the user.
+- Do not modify shared files assigned to someone else without coordination.
 
-## 约束
-- 测试对应可观察行为；没真正跑过的检查不能报通过。按风险及仓库规则接受独立审查，不绕过 required reviews。（2026-10-12，2026-11-17 重申）
-- 合并门禁：Windows 和 macOS 两个平台的 CI 都绿；没有未解决的阻塞讨论；不合草稿 PR；不强推、不绕过分支保护或 required reviews。（2026-10-12，2026-11-17 重申）
-- 功能和修复 PR 必须按 `va.b.c` 规则升版本号；文档和设计稿 PR 不升。（2026-10-12）
-- 用户不看 PR，门禁和使用后的意见才是最后依据，不要停在把 PR 交给用户阅读上。（2026-10-12，2026-11-17 修订：取消「CI 一绿就由专职评审岗合并」的默认职责，但不削弱门禁）
-- 遵守 [README.md](README.md) 中的共同约束，包括 `va.b.c` 版本规则、双平台 CI、设计规范、`LLMProvider`、测试环境和迁移要求。（2026-11-17）
-- 只在完成、实质阻塞或共享约定变化时汇报。（2026-11-17）
+## Constraints
+- Tests must correspond to observable behavior; never report a check as passed if it was not actually run. Undergo independent review per risk and repository rules, and never bypass required reviews. (2026-10-12; reaffirmed 2026-11-17)
+- Merge gates: CI must be green on both Windows and macOS; no unresolved blocking discussions; do not merge draft PRs; no force-pushing, and never bypass branch protection or required reviews. (2026-10-12; reaffirmed 2026-11-17)
+- Feature and fix PRs must bump the version per the `va.b.c` rule; documentation and design-spec PRs do not. (2026-10-12)
+- The user does not review PRs; gates and post-use feedback are the final basis for acceptance, so do not stop at handing a PR to the user to read. (2026-10-12; revised 2026-11-17: removed the default duty for a dedicated review role to merge as soon as CI turns green, without weakening merge gates)
+- Follow the shared constraints in [README.md](README.md), including the `va.b.c` versioning rule, dual-platform CI, design guidelines, `LLMProvider`, test environment, and migration requirements. (2026-11-17)
+- Report only on completion, substantive blockers, or changes to shared conventions. (2026-11-17)

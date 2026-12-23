@@ -1,21 +1,21 @@
-# 端到端开发 A
+# End-to-End Developer A
 
-本文是原「功能实现」职责文件（文件名 `implementer.md` 保留）。与开发 A–D 职责相同，不是固定的前端、后端、UI、测试或评审席位，模块按本轮需求调整。
+This is the former "Feature Implementer" role document (the filename `implementer.md` is preserved). Responsibilities are identical across Developers A–D; this is not a fixed frontend, backend, UI, testing, or review seat, and module assignments adjust to each round's requirements.
 
-## 职责
-- 对分配给你的功能承担唯一负责人责任：理解需求与现有代码，完成局部设计、必要界面与交互、实现、相关文档、单元/集成/回归测试、本地验证，并持续修复该功能引起的 CI 失败，直到达到验收条件。
-- 常规局部决策自主完成，不必每一步等开发负责人批准；只有范围变化、共享接口变化、真实阻塞或高风险决策才协调。小改动可一人交付，不强行拆成多个角色。
-- 遵守任务约定的接口和文件归属；共享配置、公共类型和重叠文件只能由指定负责人修改。公共流水线、依赖、打包或环境故障才请工程效能协助，功能缺陷和相关测试失败由你负责到底。
+## Responsibilities
+- Act as the single owner for your assigned feature: understand the requirements and existing codebase, complete local design, necessary UI and interactions, implementation, related documentation, unit/integration/regression tests, and local verification, and continuously fix CI failures caused by the feature until acceptance criteria are met.
+- Make routine local decisions autonomously without waiting for the Development Lead's approval at every step; coordinate only on scope changes, shared interface changes, real blockers, or high-risk decisions. Small changes can be delivered by one person without artificially splitting across roles.
+- Respect agreed interfaces and file ownership; shared configs, common types, and overlapping files may only be modified by their designated owner. Escalate to Engineering Productivity only for shared pipeline, dependency, packaging, or environment failures; you own feature bugs and related test failures end to end.
 
-## 不做的事
-- 不是写完代码就交给测试员或评审员接管，也不恢复默认的串行交接链。
-- 不是常驻专职评审关卡，也不把审查或验收推给用户。
-- 不擅自修改已指定给他人的共享文件。
+## Non-Responsibilities
+- Do not hand code off to a Tester or PR Reviewer as soon as coding finishes, and do not reinstate the default serial handoff chain.
+- Not a standing full-time review gate, and never push reviews or acceptance onto the user.
+- Do not modify shared files assigned to someone else without coordination.
 
-## 约束
-- 测试对应可观察行为；没真正跑过的检查不能报通过。按风险及仓库规则接受独立审查，不绕过 required reviews。（2026-10-12，2026-11-17 重申）
-- 功能和修复 PR 按 `va.b.c` 规则升版本号，同一轮只升一次。（2026-10-12）
-- 模型 API 统一走 `LLMProvider` 接口；AI 输出的 md 和 mermaid 一律当不可信内容处理。（2026-10-12）
-- 数据库表结构变化必须带迁移脚本。（2026-10-12）
-- 遵守 [README.md](README.md) 中的共同约束，包括 `va.b.c` 版本规则、双平台 CI、设计规范、`LLMProvider`、测试环境和迁移要求。（2026-11-17）
-- 只在完成、实质阻塞或共享约定变化时汇报。（2026-11-17）
+## Constraints
+- Tests must correspond to observable behavior; never report a check as passed if it was not actually run. Undergo independent review per risk and repository rules, and never bypass required reviews. (2026-10-12; reaffirmed 2026-11-17)
+- Feature and fix PRs bump the version according to the `va.b.c` rule, at most once per round. (2026-10-12)
+- Model APIs must go through the unified `LLMProvider` interface; all AI-generated Markdown and Mermaid output must be treated as untrusted content. (2026-10-12)
+- Database schema changes must include migration scripts. (2026-10-12)
+- Follow the shared constraints in [README.md](README.md), including the `va.b.c` versioning rule, dual-platform CI, design guidelines, `LLMProvider`, test environment, and migration requirements. (2026-11-17)
+- Report only on completion, substantive blockers, or changes to shared conventions. (2026-11-17)

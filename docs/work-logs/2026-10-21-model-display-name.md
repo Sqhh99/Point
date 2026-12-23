@@ -1,10 +1,10 @@
-# 2026-10-21 模型显示名（fix/model-display-name）
+# 2026-10-21 Model Display Name (fix/model-display-name)
 
-- 从 main 9857aa1 起分支，之后合并了 main 2da2ede。
-- 排查了所有显示模型名的地方：
-  - ModelBar 下拉：显示 `label` 加上「· 看图」「· 思考」，这是唯一要改的地方；
-  - 状态栏：显示 `model.model`，本来就是 id；
-  - 回退提示 `modelFallbackNotice`：显示 defaultModel 的 id；
-  - 设置页的模型输入框：datalist 的值是 id。
-- 只改了显示，`label` 字段保留在模型表里，没有删。
-- 截图对应提交 `b9cf2fd`。
+- Branched from `main` `9857aa1`, later merged `main` `2da2ede`.
+- Audited every place that displays a model name:
+  - ModelBar dropdown: displayed `label` plus "· Vision" / "· Thinking"—this was the only place that needed changing;
+  - Status bar: displays `model.model`, which is already the id;
+  - Fallback notice `modelFallbackNotice`: displays `defaultModel`'s id;
+  - Model input on the settings page: `datalist` values are ids.
+- Only changed the display; the `label` field is retained in the model table and not removed.
+- Screenshots correspond to commit `b9cf2fd`.

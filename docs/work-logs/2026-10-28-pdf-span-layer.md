@@ -1,73 +1,73 @@
-# 2026-10-28 PDF 文字层改为 TJ run span（v0.2.3 第二步，Option A）
+# 2026-10-28 Replace PDF Text Layer with TJ Run Spans (v0.2.3 Step 2, Option A)
 
-## 请求
-- 用 `buildPageTextGeom` 的 runs 自绘绝对定位 span，替换 pdf.js `TextLayer`（架构 Option A）。
-- e2e `pdf-embedded-fonts` 恢复硬断言 `within1px >= 0.90`（100/125/150/200%），去掉 known-issue 注解。
+## Request
+- Replace pdf.js `TextLayer` with custom absolutely positioned spans drawn from `buildPageTextGeom` runs (Architecture Option A).
+- Restore the hard assertion `within1px >= 0.90` (at 100/125/150/200%) in e2e `pdf-embedded-fonts` and remove the known-issue annotation.
 
-## 计划
-- 分支 `feat/pdf-span-layer-v023`，起点 main `643b815`。
-- geom 留在 `apps/desktop`。`PageRect` / `MarkAnchor` / marks / SelectionOverlay 的语义不变。`getTextContent` 只取 styles 和 lang。
-- 不对整行做 scaleX，盒子顶 = y − ascent，保留 `closeLineGaps`。
+## Plan
+- Branch `feat/pdf-span-layer-v023`, starting from `main` `643b815`.
+- Keep geom inside `apps/desktop`. Preserve the semantics of `PageRect` / `MarkAnchor` / marks / `SelectionOverlay`. Use `getTextContent` only for styles and `lang`.
+- Do not apply `scaleX` to an entire line; set box top to `y - ascent` and retain `closeLineGaps`.
 
-## 改动的文件
-- `apps/desktop/src/renderer/viewers/PdfView.tsx`：新增 `renderTextLayer`（`.pdf-line` 行 span + 每个 run 一个叶子 span，用 Chromium 行盒公式对齐基线，每个 run 单独 scaleX，空格用 word-spacing 补满），marks 和 `closeLineGaps` 跟着改。
-- `apps/desktop/src/renderer/viewers/pdf-tj-geom.ts`：`walkRuns` 乘上 Tm·CTM 缩放；新增 `TjLineRun` / `runsToLines`。
-- `apps/desktop/test/main/pdf-tj-geom.test.ts`：新增 2 个用例。
-- `apps/desktop/e2e/pdf-embedded-fonts.spec.ts`、`pdf-text-layer.spec.ts`、`region-selection.spec.ts`。
-- `docs/assets/pr/2026-10-28-pdf-span-selection-{light,dark}.png`。
+## Modified Files
+- `apps/desktop/src/renderer/viewers/PdfView.tsx`: added `renderTextLayer` (`.pdf-line` line span + one leaf span per run, aligning the baseline with Chromium's line-box formula, scaling each run individually with `scaleX`, and filling gaps with `word-spacing` on spaces); updated marks and `closeLineGaps` accordingly.
+- `apps/desktop/src/renderer/viewers/pdf-tj-geom.ts`: multiplied `walkRuns` by the `Tm·CTM` scale; added `TjLineRun` / `runsToLines`.
+- `apps/desktop/test/main/pdf-tj-geom.test.ts`: added 2 unit tests.
+- `apps/desktop/e2e/pdf-embedded-fonts.spec.ts`, `pdf-text-layer.spec.ts`, `region-selection.spec.ts`.
+- `docs/assets/pr/2026-10-28-pdf-span-selection-{light,dark}.png`.
 
-## 过程
-1. 第一版 span 用 TJ 原始 run，被字距切成 683 个碎片，标点漂移最大。`runsToLines` 合词后变为 178 个词，和 pdftotext 一致。
-2. 退回字体 sans-serif 时，within1px 只有 0.65 / 0.88 / 0.13 / 0.67（基线公式依赖字体度量）。改为优先用 pdf.js 已注册的内嵌 FontFace 后，四档都达到 0.93 以上。
-3. 两端对齐行的选区在词间有空洞，给词后的空格加 word-spacing 补满。
+## Process
+1. The first span version used raw TJ runs, which kerning fragmented into 683 pieces and produced the largest punctuation drift. After merging words in `runsToLines`, this dropped to 178 words, matching `pdftotext`.
+2. When falling back to `sans-serif`, `within1px` was only 0.65 / 0.88 / 0.13 / 0.67 (the baseline formula depends on font metrics). Switching to prefer the embedded `FontFace` already registered by pdf.js brought all four zoom levels above 0.93.
+3. Justified lines had gaps in the selection highlight between words; added `word-spacing` to trailing spaces to fill them.
 
-## 评审后的追加修改（PR #78）
-1. 换掉 TextLayer 后丢了 `.endOfContent` 和 `.selecting`，但 `style.css` 还在引用它们。
-   - 在 `PdfView.tsx` 里按 pdf.js 4.10 的做法补回：pointerdown 加 `.selecting`；pointerup、blur、keyup 去掉；selectionchange 时把 `.endOfContent` 移到选区活动端后面。
-   - `.pdf-line` 设 `z-index: auto; pointer-events: none`，`.endOfContent` 和词 span 共用层的层叠上下文。
-   - 新 e2e 测拖到段末短行右侧和正文下方的空白。关掉保护时选区会跳到 “…improved accuracy.”。
-2. `pdf-text-layer.spec.ts` 改为逐词（`.pdf-line > span`）测墨迹边缘。最大偏差 1.74px（125%）。
-3. 叶子 span 显式设 `transform-origin: 0 0`。
-4. `sx` 加 `Number.isFinite` 保护，负的 `word-spacing` 截为 0。
-5. PR 记录补一句：`walkRuns` 乘 Tm·CTM 修正 #77，数据形状不变，数值会变。
-6. 200% 跨段截图（浅色 + 深色），经过最差的词 “confidence”（dx −11px）。
-7. 上标 `5th` / `2nd` 的选区空隙记为已知问题。
+## Post-Review Follow-up Changes (PR #78)
+1. Replacing `TextLayer` dropped `.endOfContent` and `.selecting`, which `style.css` still referenced.
+   - Restored them in `PdfView.tsx` following pdf.js 4.10: add `.selecting` on `pointerdown`; remove on `pointerup`, `blur`, and `keyup`; move `.endOfContent` after the active end of the selection on `selectionchange`.
+   - Set `z-index: auto; pointer-events: none` on `.pdf-line` so `.endOfContent` and word spans share the layer's stacking context.
+   - Added a new e2e test dragging into the whitespace to the right of a short paragraph-ending line and below the body text. With the guard disabled, the selection jumps to `"...improved accuracy."`.
+2. Updated `pdf-text-layer.spec.ts` to measure ink edges per word (`.pdf-line > span`). Maximum deviation is 1.74px (at 125%).
+3. Explicitly set `transform-origin: 0 0` on leaf spans.
+4. Added a `Number.isFinite` guard on `sx` and clamped negative `word-spacing` to 0.
+5. Added a note to the PR Record: multiplying `walkRuns` by `Tm·CTM` fixes #77; data shape is unchanged, while numeric values change.
+6. Captured 200% cross-paragraph screenshots (light + dark), crossing the worst-case word `"confidence"` (dx -11px).
+7. Documented the selection gap on superscripts `5th` / `2nd` as a known issue.
 
-## CI 修复（第一轮 CI 后）
-1. 选区着色断言 `> 500` 在 macOS（478）和 Windows（479）失败。这是中线采样数量随平台抗锯齿变化，不是渲染 bug（Windows 截图估算的全区域着色比例 0.478，Linux 0.493）。改成按面积成比例：内部行框里干净纸面且着色的像素 / 行框面积 `>= 0.35`；实测（125% / 200%）：Linux 0.479 / 0.625，macOS 0.467 / 0.601，Windows 0.46 / 0.613。`::selection` 设成透明时比例为 0，用例失败。
-2. smoke “标记” 在 Windows 上 detach：测试在缩放重建前选中了旧层 span，重建后选区收起，工具条关闭。不是选区跟踪引起的重渲染。`PdfView.tsx` 的 cleanup 去掉 `--scale-factor` 标记旧层过期；测试等 `--scale-factor` 等于 `data-scale` 后再选。
-3. 第二轮 CI：macOS e2e 的拖到页底用例失败。macOS 窗口约 680px 高，100% 下页面可滚动，Playwright 合成拖动在这种情况下不扩展选区（关掉保护也一样，真实 X 输入正常），而且页底目标在视口外。测试改成 125%、先滚动、目标取正文下方的视口内空白，并断言选区以 “techniques” 开头。短窗口和正常窗口都通过；保护失效时都失败。
-4. 评审：确认闪烁按词画框，重叠处更深。第一版 `mergeLineRects`（纵向重叠 ≥ 较矮者一半算同一行）在后续评审中替换，见下一节。
+## CI Fixes (After First CI Run)
+1. The selection tint assertion `> 500` failed on macOS (478) and Windows (479). This was due to midline sample counts varying with platform antialiasing, not a rendering bug (full-area tint ratio estimated from the Windows screenshot was 0.478 vs. 0.493 on Linux). Changed to an area-proportional metric: `(tinted pixels on clean paper inside interior line boxes) / (line box area) >= 0.35`; observed values (125% / 200%): Linux 0.479 / 0.625, macOS 0.467 / 0.601, Windows 0.46 / 0.613. When `::selection` is set to transparent, the ratio is 0 and the test fails.
+2. Smoke test "Mark" detached on Windows: the test selected spans from the old layer before a zoom rebuild; once rebuilt, the selection collapsed and the toolbar closed. This was not a re-render caused by selection tracking. Updated `PdfView.tsx` cleanup to remove `--scale-factor` to mark stale layers, and updated the test to wait until `--scale-factor` equals `data-scale` before selecting.
+3. Second CI run: the macOS e2e test dragging to the bottom of the page failed. The macOS window is ~680px tall, so at 100% the page is scrollable; Playwright synthetic drags do not extend selections in that case (even with the guard off, whereas real X input works), and the bottom-of-page target was outside the viewport. Updated the test to use 125%, scroll first, target in-viewport whitespace below the body text, and assert that the selection starts with `"techniques"`. Passes on both short and normal windows, and fails when the guard is disabled.
+4. Review feedback: the confirmation flash drew per-word boxes, causing darker overlaps. The first version of `mergeLineRects` (treating vertical overlap >= half the shorter box as the same line) was replaced in a subsequent review; see next section.
 
-## 评审第二、三轮：每行一个矩形，确认闪烁无缝
-1. 合并规则（`mergeLineRects`，存储前、读取后、确认闪烁前共用）：先去掉落在另一个矩形里的矩形（容差 1px，旧标记里 span 元素框和文字框叠在一起）；再把 top 相差 ≤ 1px、height 相差 ≤ 1px 且水平间距 < 1 个字号（用较矮者的高度代替）的矩形合并。上标、不同字号单独保留；两栏间距大于 1 个字号不合并。矩形不裁剪。
-2. 上限：`capLineRects(mergeLineRects(...), 64)`，先合并，超过 64 行时第 64 行起并入最后一个矩形，不丢行。单测用 80 行选区验证。
-3. 旧标记：不迁移，读取时合并，每行一个持久框。`Reader.tsx` 改用 `textBoxes(range)` 逐文本节点取文字框。
-4. 双色缝隙：每个框各自半透明，相邻行框重叠 1.4px（100%）/ 2.8px（200%）处着色两次。只在绘制层修：框是不透明 `--accent`，容器统一透明度（确认闪烁 0.25，持久高亮 0.12，下划线单独一层）。
-5. 着色断言：着色像素 / 选中词的几何面积（`PageTextGeom.words`），实测 Linux 0.638 / 0.773、Windows 0.619 / 0.760、macOS 0.626 / 0.748（125% / 200%，CI run 40757035570）。门槛 0.51 = 最小值 0.619 − 0.10，向下取整。反证 CI run 40757997339：关掉着色后 macOS 0.008、Windows 0.007，失败。
-6. 拖选保护：`.endOfContent` 放在活动端所在 `.pdf-line`（及 `<br>`）之后、层的顶层，只盖到最后一行文字的底边（`textBottom`）。盖满整层时，拖到正文下方会被 Chromium 映射到前面某个 span，选区塌掉。e2e 先沿文字走到目标词再进空白，断言选区以目标词结尾：行间空白 32 个词止于 “survey.”，正文下方 160 个词止于 “each sounding.”。关掉保护后行间空白那次跳到 “…echo sounder calibration.”，用例失败。
-7. smoke:672 根因：“恢复 100%” 后滚动重新锚定到第 2 页中部，第一行 “Viewer page two” 在可见阅读区上方，选择条被夹到窗口顶部（40 次中 39 次 y ∈ [0, 36]）；Playwright 把按钮滚进视图时阅读区滚动，onScroll 关闭选择条，按钮卸载。测试改为先把该行滚到中部、等 300ms 静止再选，并断言选择条在阅读区内。本地 40 次重复 680/680 通过（修复前 20 次 340 个中失败 1 个）。
-8. e2e：1 / 3 / 12 行 → 存储行带 `[1, 3, 12]`、矩形 `[1, 3, 13]`（多 1 个是突出行框的上标 “th”），重启后不变。确认闪烁 100% / 200% × 浅 / 深：行内与行界颜色差都为 0（浅 202,218,249，深 213,226,250）。缝隙检查等行框静止后再截图，截图后复核行框未移动（点击标记的跳转会滚动；之前有一次因此在 100% 深色量到 42）。
-9. 第三轮 CI：macOS 200% 浅色缝隙检查失败（行内差 191）。基线那一行字色像素比纸面多，按整行取众数取到了字色。测试改为在闪烁结束后再截一张同区域图，只在其中纯白的纸面像素上取背景（两次截图之间滚动位置必须不变）。本地每组合 5 次重复 15/15，worst 都是 0；反向验证（每个框各自 25% 透明）行界差 39，失败。
-10. Windows CI smoke ×10（临时分支，run 40765435854）：170/170。
-11. 截图：`docs/assets/pr/2026-10-28-pdf-span-text-confirm-lines-{100,200}-{light,dark}-x4.png`，以及更新后的 `2026-10-28-pdf-span-text-confirm-{light,dark}.png`。
+## Review Rounds 2 & 3: One Rect per Line, Seamless Confirmation Flash
+1. Merge rule (`mergeLineRects`, shared before storage, after loading, and before confirmation flash): first drop any rect contained within another rect (1px tolerance, as legacy marks stacked span element boxes and text boxes); then merge rects whose `top` differs by <= 1px, `height` differs by <= 1px, and horizontal gap is < 1 font size (approximated by the shorter rect's height). Superscripts and differing font sizes stay separate; two-column gaps wider than 1 font size are not merged. Rects are not clipped.
+2. Cap: `capLineRects(mergeLineRects(...), 64)` merges first; if more than 64 lines remain, line 64 onward is folded into the last rect so no lines are dropped. Verified by unit test with an 80-line selection.
+3. Legacy marks: no migration; merged on read so each line gets one persistent box. `Reader.tsx` switched to `textBoxes(range)` to obtain text boxes per text node.
+4. Double-tinted seams: each box was individually semi-transparent, so adjacent line boxes overlapping by 1.4px (100%) / 2.8px (200%) were painted twice. Fixed purely in the rendering layer: boxes use opaque `--accent` while the container applies uniform opacity (confirmation flash 0.25, persistent highlight 0.12, underline on a separate layer).
+5. Tint assertion: `tinted pixels / geometric area of selected words` (`PageTextGeom.words`), measured at Linux 0.638 / 0.773, Windows 0.619 / 0.760, macOS 0.626 / 0.748 (125% / 200%, CI run 40757035570). Threshold `0.51 = min 0.619 - 0.10`, rounded down. Counter-check CI run 40757997339: with tint disabled, macOS measured 0.008 and Windows 0.007, failing as expected.
+6. Drag-selection guard: placed `.endOfContent` at the top level of the layer immediately after the active end's `.pdf-line` (and `<br>`), covering only down to the bottom of the last line of text (`textBottom`). When it covered the entire layer, dragging below the body text caused Chromium to map to an earlier span and collapse the selection. The e2e test moves along the text to the target word before entering whitespace, asserting the selection ends with the target word: inter-line whitespace stops at 32 words ending with `"survey."`, and below-body whitespace stops at 160 words ending with `"each sounding."`. With the guard disabled, the inter-line whitespace case jumps to `"...echo sounder calibration."` and fails.
+7. `smoke:672` root cause: after "Reset 100%", scroll re-anchored to the middle of page 2, leaving the first line `"Viewer page two"` above the visible reader area and clamping the selection bar to the top of the window (39 of 40 runs had `y in [0, 36]`); when Playwright scrolled the button into view, the reader scrolled, `onScroll` closed the selection bar, and the button unmounted. Updated the test to scroll the line to the middle first, wait 300ms for scroll to settle before selecting, and assert the selection bar is inside the reader pane. Passed 680/680 across 40 local repeats (before the fix: 1 failure in 340 across 20 repeats).
+8. E2E: 1 / 3 / 12 lines -> stored line bands `[1, 3, 12]`, rects `[1, 3, 13]` (the extra 1 is the superscript `"th"` protruding from the line box), unchanged after restart. Confirmation flash at 100% / 200% x light / dark: both intra-line and inter-line color differences are 0 (light `202,218,249`, dark `213,226,250`). Seam check waits for line boxes to settle before screenshotting and verifies after screenshotting that line boxes did not move (clicking a mark triggers a jump scroll, which previously caused a reading of 42 in 100% dark mode).
+9. Third CI run: macOS 200% light-mode seam check failed (intra-line diff 191). On the baseline row, glyph-colored pixels outnumbered paper pixels, so taking the mode across the full row picked up the text color. Updated the test to take a second screenshot of the same region after the flash ends and sample the background only on pure-white paper pixels (scroll position must stay unchanged between the two screenshots). Local 5 repeats per combination: 15/15 passed with worst diff 0; negative test (each box individually at 25% opacity) gave inter-line diff 39 and failed.
+10. Windows CI smoke x10 (temporary branch, run 40765435854): 170/170.
+11. Screenshots: `docs/assets/pr/2026-10-28-pdf-span-text-confirm-lines-{100,200}-{light,dark}-x4.png`, plus updated `2026-10-28-pdf-span-text-confirm-{light,dark}.png`.
 
-## 验证
-- within1px：旧 0.494 / 0.455 / 0.298 / 0.264 → 新 **0.955 / 0.938 / 0.938 / 0.938**（178/178）。
-- lint、typecheck 通过。单测：core 211 通过；main 795 通过、14 跳过。
-- e2e（最终代码）：49/49 通过（`POINT_E2E_KEYRING=1`，配合本地 safeStorage 桩，没有提交）。之前的“40 通过、6 跳过、1 失败”是本机没有钥匙串造成的。
-- 截图：`docs/assets/pr/2026-10-28-pdf-span-selection-{light,dark}.png`，以及 `docs/assets/pr/2026-10-28-pdf-span-selection-200-cross-{light,dark}.png`。
+## Verification
+- `within1px`: old 0.494 / 0.455 / 0.298 / 0.264 -> new **0.955 / 0.938 / 0.938 / 0.938** (178/178).
+- `lint` and `typecheck` passed. Unit tests: core 211 passed; main 795 passed, 14 skipped.
+- E2E (final code): 49/49 passed (`POINT_E2E_KEYRING=1`, with a local `safeStorage` stub, uncommitted). The earlier "40 passed, 6 skipped, 1 failed" was caused by the lack of a local keyring.
+- Screenshots: `docs/assets/pr/2026-10-28-pdf-span-selection-{light,dark}.png`, and `docs/assets/pr/2026-10-28-pdf-span-selection-200-cross-{light,dark}.png`.
 
-## 遗留事项
-- 上标 `5th` / `2nd` 处的选区有小空隙（上标 run 的高度没有填满整行）。
-- 旋转文字和竖排文字仍按水平方向排列。
-- 200% 下 maxDx 为 11px（p95 为 3px）。
+## Open Items
+- Small selection gap at superscripts `5th` / `2nd` (superscript run height does not fill the entire line).
+- Rotated and vertical text are still laid out horizontally.
+- At 200%, `maxDx` is 11px (p95 is 3px).
 
 ## 2026-10-29
-- d930a89：“标记” 点击 flake 的根因是选择条弹出动画中点击，Playwright 重试时滚动阅读区，onScroll 关掉选择条。新增 `e2e/bar.ts` 的 `clickOnBar`，等动画结束后再点击。更正了之前 “滚动重新锚定” 的说法，那只是触发方式之一。
-- bc13a35 / 0be1ea0：拖到页面最后一行右侧松手时，终点跑出正文（`.col-resizer`、AI 面板），在 pointerup 时收回；修了 selectionchange 里两端都没动时保护跳到起点行的问题。
-- 本轮：多页时只在最后一个被选中的页里找行，第 1 页松手收不回；双栏时按 DOM 顺序取到左栏的行。改成在所有选中的页里按指针 x、y 定行，并加上方向判断（往上拖时镜像处理，不让选区反向）。新增两页、双栏 fixture 和 e2e，三条反证都已做。规则见 PR 记录 “拖出正文后收回选区终点”。
+- `d930a89`: The root cause of the "Mark" click flake was clicking during the selection bar's pop-in animation; when Playwright retried, it scrolled the reader area and `onScroll` dismissed the selection bar. Added `clickOnBar` in `e2e/bar.ts` to wait for the animation to finish before clicking. Corrected the earlier "scroll re-anchoring" explanation—that was only one of the triggers.
+- `bc13a35` / `0be1ea0`: Releasing a drag to the right of the last line on a page caused the selection endpoint to escape the body (into `.col-resizer` / AI Panel); clamped it back on `pointerup`. Also fixed an issue where the guard jumped to the start line in `selectionchange` when neither endpoint had moved.
+- This round: with multiple pages, line lookup only searched the last selected page, failing to clamp releases on page 1; with two columns, DOM order picked lines from the left column. Changed to locate the line by pointer `(x, y)` across all selected pages and added direction handling (mirroring on upward drags so the selection does not invert). Added two-page and two-column fixtures and e2e tests, with all three counter-checks verified. See the PR Record section "Clamping Selection Endpoint When Dragging Out of Body" for the rules.
 
 ## 2026-11-05
-- 恢复开发。本机 Node 被换成 24，better-sqlite3 没有 Node 24 的预编译包，又缺 make，装不上。改用 Node 20（与 `.nvmrc` 一致），清掉 node_modules 后用 `--frozen-lockfile` 重新安装。
-- 修复 B1、B2、三击、点空白四项阻塞，细节见 PR 记录。
+- Resumed development. The local Node version had been switched to 24; `better-sqlite3` has no prebuilt binary for Node 24 and `make` was missing, so install failed. Switched to Node 20 (matching `.nvmrc`), removed `node_modules`, and reinstalled with `--frozen-lockfile`.
+- Fixed four blockers: B1, B2, triple-click, and clicking whitespace; see PR Record for details.

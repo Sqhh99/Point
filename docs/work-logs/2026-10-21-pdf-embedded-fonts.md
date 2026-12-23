@@ -1,40 +1,40 @@
-# 2026-10-21 PDF 嵌入字体选区（fix/pdf-textlayer-embedded-fonts）
+# 2026-10-21 PDF Embedded Font Text Selection (fix/pdf-textlayer-embedded-fonts)
 
-- 从 main cc868dd 起分支。样例用 `/workspace/evidence/shared-fixtures/` 中测试员的生成器重新生成，`pdftotext` 输出和测试员的版本一致，只有元数据时间戳不同。
-- **选区样式**：按架构设计师的裁定，只作用于 `.pdf-text`，使用 pdf.js 上游的做法（字形透明、整层 0.25、实色 accent），不用 mix-blend-mode。透明度放在整层上，重叠的 span 只合成一次，条纹就没有了。
-- **条纹指标**：第一版测得「比选区色深的像素」占 5.6%。看了截图，都是画布字形的抗锯齿边缘：未选中时它们是浅灰（> 235），染色后自然比纯纸面深。改为只统计周围 1px 内都是纯纸面（> 248）的像素后，结果为 0。
-- **行间空隙**：
-  - span 的行高是 1，多行选区之间会露出页面。渲染后按到下一行的距离设置 `line-height`，再用负的 `margin-top` 抵消，字形位置不动。
-  - 只在下一行和这个 span 横向重叠、并且距离 < 1.8 倍字高时才处理（不跨栏、不跨段）。
-  - 上标这类小字号 span 会套用同一行最近的正常 span 的行带，否则选区会在上标处留洞。
-  - 按行分桶，避免文字很多的页面出现 O(n²) 遍历。
-- **段间判断**：e2e 一开始用「两行间距 > 行高 0.9 倍」判断段落间隔，回退到系统 sans-serif 后选区矩形变矮，误判了。改为「行距 > 中位行距 1.3 倍」。
-- **字位置偏移（限时探查，未达标）**：
-  - 方案 1：把 `content.styles[name].fontFamily` 换成 pdf.js 为画布注册的 FontFace（`g_d0_fN`），文字层用和画布一样的字形。1px 内占比 0.534 / 0.404 / 0.376 / 0.011（100/125/150/200%）。
-  - 方案 2：在方案 1 的基础上，用 word-spacing 代替 scaleX 做两端对齐。结果 0.646 / 0.461 / 0.522 / 0.011。
-  - 根因：LibreOffice 的 PDF 每行只有一个 text item，字距调整和两端对齐都靠 TJ 数组里的位移完成，pdf.js 的 textContent 不暴露单字位置。另外嵌入字体转换后的字宽和原字体差约 1.2%（306.64 vs 302.98）。200% 时主要是约 3px 的纵向偏差，来自文字层按 PDF 的 ascent 定位、实际字体基线不同。
-  - v0.2.3 的方向：从 `page.getOperatorList()` 取出 TJ 的单字位置，按词拆分 span；或者按字体真实的 ascent 修正纵向位置。
-  - 两种方案都没有提交（达不到 90%，而且改了字体加载路径，有风险）。
-- 行高调整之后，100% 的 1px 内占比从 0.483 降到 0.371。原因是透明字形在更高的行框里有亚像素的位置变化，看不见，只影响这项测量。
-- **#72 macOS e2e 失败（spec :132，200% 只测到 92 个单词）**：文字层并没有懒渲染，每档缩放第 1 页都有全部 178 个单词（和 `pdftotext` 一致）。原因是测量只统计完全在视口内的单词，而 macOS runner 窗口高度受屏幕限制（1024×677），200% 时大半页不在视口里。改为滚动取景，直到每个单词都完整出现过一次（也排除了被 sticky 工具栏遮住的顶部）。分母为该页文字层的全部单词。
-- 硬断言：
-  - 测到的单词数 = 该页文字层单词数；
-  - 单词数 ≥ 30（防止空层 0/0 通过）；
-  - 四档缩放的 1px 内占比都必须 ≥ 0.20（防回退，同时标 known-issue），实际数值写进 `PDF-EMBEDDED-DRIFT` 行；v0.2.3 把这个下限改回 0.90。
-- 结论：选区重影已修复；嵌入字体时字位置偏移是已知问题（实测 1px 内比例 0.26–0.49），v0.2.3 用 operator list 的 TJ 位置文本层修。
+- Branched from `main` `cc868dd`. Regenerated the fixture using the Tester's generator from `/workspace/evidence/shared-fixtures/`; `pdftotext` output matches the Tester's version, differing only in metadata timestamps.
+- **Selection styling**: per the System Architect's decision, scoped strictly to `.pdf-text`, following upstream pdf.js (transparent glyphs, 0.25 opacity on the whole layer, solid accent background) without `mix-blend-mode`. Placing opacity on the whole layer composites overlapping spans only once, eliminating dark bands.
+- **Banding metric**: the first pass measured 5.6% "pixels darker than the selection color". Inspecting the screenshots showed these were all anti-aliased edges of canvas glyphs: they are light gray (> 235) when unselected, so tinting makes them darker than pure paper. Restricting the metric to pixels whose 1px neighborhood is pure paper (> 248) brought the count to 0.
+- **Inter-line gaps**:
+  - Spans have `line-height: 1`, leaving gaps between selected lines showing the page underneath. After rendering, set `line-height` based on the distance to the next line and offset with a negative `margin-top` so glyph positions do not move.
+  - Only applied when the next line horizontally overlaps this span and the distance is `< 1.8×` glyph height (avoiding cross-column and cross-paragraph expansion).
+  - Small-font spans such as superscripts inherit the line band of the nearest normal span on the same line, otherwise selections leave holes at superscripts.
+  - Bucketed spans by line to avoid O(n²) traversal on text-heavy pages.
+- **Paragraph gap detection**: e2e initially detected paragraph breaks via "gap between two lines > 0.9× line height", which misfired when falling back to system sans-serif made selection rects shorter. Changed to "line spacing > 1.3× median line spacing".
+- **Glyph position drift (time-boxed investigation, did not meet target)**:
+  - Approach 1: replaced `content.styles[name].fontFamily` with the `FontFace` registered by pdf.js for canvas (`g_d0_fN`), so the text layer uses the same glyphs as the canvas. Within-1px ratio: 0.534 / 0.404 / 0.376 / 0.011 (100/125/150/200%).
+  - Approach 2: on top of Approach 1, used `word-spacing` instead of `scaleX` for justification. Results: 0.646 / 0.461 / 0.522 / 0.011.
+  - Root cause: LibreOffice PDFs emit a single text item per line, with kerning and justification done via displacements inside `TJ` arrays; pdf.js `textContent` does not expose per-glyph positions. Additionally, converted embedded font widths differ from the original font by ~1.2% (306.64 vs 302.98). At 200%, the main error is a ~3px vertical offset because the text layer positions by PDF ascent while the actual font baseline differs.
+  - Direction for v0.2.3: extract per-glyph `TJ` positions from `page.getOperatorList()` and split spans per word; or correct vertical position using the font's true ascent.
+  - Neither approach was committed (neither reached 90%, and modifying the font loading path carries risk).
+- After the `line-height` adjustment, the within-1px ratio at 100% dropped from 0.483 to 0.371. Transparent glyphs shift by sub-pixel amounts inside taller line boxes; this is invisible and only affects this measurement.
+- **#72 macOS e2e failure (spec :132, only 92 words measured at 200%)**: the text layer is not lazily rendered—page 1 has all 178 words at every zoom level (matching `pdftotext`). The failure happened because measurement only counted words fully inside the viewport, and the macOS runner window height is screen-limited (1024×677), leaving most of the page outside the viewport at 200%. Updated to scroll through the page until every word has appeared in full at least once (also excluding the top area covered by the sticky toolbar). The denominator is all words in the page's text layer.
+- Hard assertions:
+  - Measured word count = total text-layer word count on the page;
+  - Word count ≥ 30 (prevents an empty layer passing with 0/0);
+  - Within-1px ratio across all four zoom levels must be ≥ 0.20 (regression guard, tagged as known-issue), with actual values logged in the `PDF-EMBEDDED-DRIFT` line; v0.2.3 will raise this floor back to 0.90.
+- Conclusion: selection ghosting is fixed; glyph position drift on embedded fonts is a known issue (measured within-1px ratio 0.26–0.49), to be fixed in v0.2.3 using an operator-list `TJ`-positioned text layer.
 
-| 缩放 | 测到 / 该页单词数 | 1px 内比例 |
+| Zoom | Measured / Page Words | Within-1px Ratio |
 |---|---|---|
 | 100% | 178 / 178 | 0.494 |
 | 125% | 178 / 178 | 0.455 |
 | 150% | 178 / 178 | 0.298 |
 | 200% | 178 / 178 | 0.264 |
 
-- 测试员追加的要求：
-  - 加 known-issue 标注；
-  - 比例下限 0.20（v0.2.3 改回 0.90）；
-  - 在 125% 和 200% 下检查选区色约 rgb(203,219,250)、无重影和深色条纹、同段无白缝。
-- 200% 时，同段相邻行之间出现 1px 白缝：每行行框正好等于行距，取整后留下细缝。改为行框比行距多 1px，相邻行重叠 1px。选区在层内是实色，重叠处不会变深。
-- 加了这 1px 之后比例略有变化，所以上面的表是改后的值（改前为 0.371 / 0.444 / 0.258 / 0.292）。
-- 本地在 2200×1500、2200×677（模拟 macOS runner）、1024×677 三种窗口下都测到 178/178。
-- 截图对应提交 `ef7900e`（125% 和 200%，浅色和深色）。
+- Additional requests from the Tester:
+  - Add a known-issue annotation;
+  - Floor at 0.20 (raised back to 0.90 in v0.2.3);
+  - Verify at 125% and 200% that selection color is approx. `rgb(203,219,250)`, with no ghosting or dark banding, and no white gaps within a paragraph.
+- At 200%, a 1px white gap appeared between adjacent lines within a paragraph: each line box matched the exact line spacing, leaving hairline gaps after rounding. Changed line boxes to be 1px taller than the line spacing so adjacent lines overlap by 1px. Because selection is solid within the layer, overlapping areas do not darken.
+- Adding this 1px slightly shifted the ratios, so the table above reflects the updated values (before the change: 0.371 / 0.444 / 0.258 / 0.292).
+- Locally verified 178/178 across three window sizes: 2200×1500, 2200×677 (simulating macOS runner), and 1024×677.
+- Screenshots correspond to commit `ef7900e` (125% and 200%, light and dark themes).

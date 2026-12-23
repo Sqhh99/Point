@@ -1,17 +1,17 @@
-# README 配图
+# README Assets
 
-## 1. 请求
-用户要求优化 README；功能实现写文字，UI设计员出图，放在 `docs/assets/`。
+## 1. Request
+The user asked to improve the README: the Feature Implementer writes the copy, and the UI Designer produces graphics placed in `docs/assets/`.
 
-## 2. 计划
-做一张头图（图标 + 名称 + 一句话），并附 v0.2 设计稿作为界面预览。
+## 2. Plan
+Create a hero banner (icon + name + tagline) and attach the v0.2 design mockup as a UI preview.
 
-## 3. 改动的文件
-- `docs/assets/hero.png`（1280×400）
-- `docs/assets/screenshot-v0.2-design.png`（1440×900，来自 `docs/design/v0.2/mockup.png`）
+## 3. Modified Files
+- `docs/assets/hero.png` (1280×400)
+- `docs/assets/screenshot-v0.2-design.png` (1440×900, from `docs/design/v0.2/mockup.png`)
 
-## 4. 验证
-本地用 Chrome headless 渲染后目视检查；未改代码，未跑测试。
+## 4. Verification
+Rendered locally with Chrome headless and visually inspected; no code changed, no tests run.
 
-## 5. 遗留事项
-v0.1.1 界面实现后，用真实截图替换设计稿预览图。
+## 5. Follow-Up Items
+Once the v0.1.1 UI is implemented, replace the design mockup preview with real screenshots.

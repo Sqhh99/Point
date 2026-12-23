@@ -1,34 +1,34 @@
-# PR：feat(conversations): 分支对话的数据存储（⑤）
+# PR: feat(conversations): data storage for branched conversations (⑤)
 
-- **日期：** 2026-10-12 / **分支：** `feat/branch-storage` → `main` / **基线 commit：** `282b7ac` / **相关记录：** [工作日志](../work-logs/2026-10-12-branch-storage.md)
+- **Date:** 2026-10-12 / **Branch:** `feat/branch-storage` → `main` / **Base commit:** `282b7ac` / **Related records:** [Work Log](../work-logs/2026-10-12-branch-storage.md)
 
-## 关联
-用户反馈第 4 条（分支对话）。本 PR 是这一轮拆分里的 ⑤，表结构按 架构设计师 定的 `002`。
+## Related
+User feedback item 4 (branched conversations). This PR is part ⑤ of the current split, with the schema following migration `002` specified by the Architect.
 
-## 改了什么
-- 迁移 `002`：`messages` 新增 `parent_id` 和 `parts_json` 两列，并新建 `branch_origin` 表。v0.1.0 的旧对话在每段对话内按 `created_at` 加 `id` 串成一条没有分支的主线。
-- `core/conversations/tree.ts`（纯 TS）：`pathTo`、`mainLeaf`、`breadcrumb`、`branchTree`、`branchCounts`、`spanMatches`、`locateOrigin`。遇到孤立节点或者成环的坏数据也不会出错。
-- main 进程新增 `createBranch(sourceId, {start, end, quote}, content)`：只能从 AI 回答派生，`start` 和 `end` 是存储的 md 原文里的 UTF-16 下标，左闭右开，和 `quote` 对不上就拒绝。消息和来源记录在同一个事务里写入。
-- `historyFor` 和 `dropTrailingAssistant` 可以传 `leafId`，只走根到当前节点的路径，兄弟分支不会混进上下文。不传就走主线，现有的对话流程不变。
-- 往一段对话里加消息时，父消息必须属于这段对话，否则报错。
+## What changed
+- Migration `002`: added `parent_id` and `parts_json` columns to `messages` and created the `branch_origin` table. Legacy v0.1.0 conversations are linked per conversation in `(created_at, id)` order into a single unbranched main line.
+- `core/conversations/tree.ts` (pure TS): `pathTo`, `mainLeaf`, `breadcrumb`, `branchTree`, `branchCounts`, `spanMatches`, `locateOrigin`. Handles corrupted data with orphan nodes or cycles safely without erroring.
+- Added `createBranch(sourceId, {start, end, quote}, content)` in the main process: can only branch from an AI response; `start` and `end` are half-open `[start, end)` UTF-16 indices into the stored raw Markdown, and are rejected if they do not match `quote`. The message and origin record are written in a single transaction.
+- `historyFor` and `dropTrailingAssistant` accept an optional `leafId` to walk only the root-to-current-node path so sibling branches do not leak into context. When omitted, they follow the main line, leaving existing conversation flows unchanged.
+- When adding a message to a conversation, the parent message must belong to the same conversation or an error is thrown.
 
-## 改动类型
-- [ ] Bug 修复
-- [x] 新功能
-- [ ] 性能或重构（不改变行为）
-- [ ] 仅文档、CI 或构建
+## Change type
+- [ ] Bug fix
+- [x] New feature
+- [ ] Performance or refactoring (no behavior change)
+- [ ] Docs, CI, or build only
 
-## 版本号
-不升。这一轮的版本号已经在 #16 里升到 `0.1.1`。
+## Version
+No bump. This round's version was already bumped to `0.1.1` in #16.
 
-## 如何测试
-- [x] `pnpm lint` 和 `pnpm typecheck` 通过
-- [x] `pnpm test` 通过（core 91、main 50）
-- [ ] 两个平台的 CI：等这个 PR 跑完
+## How tested
+- [x] `pnpm lint` and `pnpm typecheck` passed
+- [x] `pnpm test` passed (core 91, main 50)
+- [ ] CI on both platforms: waiting for this PR to finish
 
-## 检查项
-- [x] 存储带单元测试和集成测试：上下文只走当前分支、子分支、位置读回一致、中文和 emoji 的下标、孤立节点和环、非法 span 被拒绝、旧库迁移成一条链
-- [ ] UI 改动附截图（不适用，没有界面）
+## Checklist
+- [x] Storage includes unit and integration tests: context follows only the current branch, sub-branches, round-trip location consistency, Chinese and emoji indices, orphan nodes and cycles, invalid spans rejected, legacy DB migrated into a single chain
+- [ ] Screenshots attached for UI changes (N/A, no UI)
 
-## 已知限制
-重新生成一条回答会级联删除从它派生的分支，⑥ 做界面时处理。
+## Known limitations
+Regenerating a response cascade-deletes branches derived from it; this will be handled in ⑥ when implementing the UI.
